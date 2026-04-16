@@ -1,5 +1,6 @@
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as lambdaEventSources from 'aws-cdk-lib/aws-lambda-event-sources';
@@ -28,7 +29,94 @@ export class MicrositeAgentStack extends cdk.Stack {
       slackSecret: databaseStack.slackSecret,
     });
 
-    const pipelineStateMachine = new PipelineStateMachine(this, 'PipelineStateMachine');
+    const intelligenceStubFn = new lambda.Function(this, 'IntelligenceStub', {
+      functionName: 'microsite-pipeline-intelligence',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/intelligence/src'),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    const assetResolutionStubFn = new lambda.Function(this, 'AssetResolutionStub', {
+      functionName: 'microsite-pipeline-asset-resolution',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/asset-resolution/src'),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    const copyGenerationStubFn = new lambda.Function(this, 'CopyGenerationStub', {
+      functionName: 'microsite-pipeline-copy-generation',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/copy-generation/src'),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    const imageSelectionStubFn = new lambda.Function(this, 'ImageSelectionStub', {
+      functionName: 'microsite-pipeline-image-selection',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/image-selection/src'),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    const buildTriggerStubFn = new lambda.Function(this, 'BuildTriggerStub', {
+      functionName: 'microsite-pipeline-build-trigger',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/build-trigger/src'),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    const notifyStubFn = new lambda.Function(this, 'NotifyStub', {
+      functionName: 'microsite-pipeline-notify',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromInline(`exports.handler = async (e) => { console.log(JSON.stringify(e)); return { status: 'ok' }; }`),
+      timeout: cdk.Duration.seconds(10),
+    });
+
+    const errorNotifyStubFn = new lambda.Function(this, 'ErrorNotifyStub', {
+      functionName: 'microsite-pipeline-error-notify',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromInline(`exports.handler = async (e) => { console.error(JSON.stringify(e)); return { status: 'error_logged' }; }`),
+      timeout: cdk.Duration.seconds(10),
+    });
+
+    const teamResolutionStubFn = new lambda.Function(this, 'TeamResolutionStub', {
+      functionName: 'microsite-pipeline-team-resolution',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: 'index.handler',
+      code: lambda.Code.fromInline(`
+    const { SFNClient, SendTaskSuccessCommand } = require('@aws-sdk/client-sfn');
+    const sfn = new SFNClient({});
+    exports.handler = async (event) => {
+      await sfn.send(new SendTaskSuccessCommand({
+        taskToken: event.taskToken,
+        output: JSON.stringify({ status: 'ok', team: [] }),
+      }));
+    };
+  `),
+      timeout: cdk.Duration.seconds(30),
+    });
+
+    teamResolutionStubFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['states:SendTaskSuccess'],
+      resources: ['*'],
+    }));
+
+    const { stateMachine } = new PipelineStateMachine(this, 'Pipeline', {
+      intelligenceLambda: intelligenceStubFn,
+      assetResolutionLambda: assetResolutionStubFn,
+      copyGenerationLambda: copyGenerationStubFn,
+      imageSelectionLambda: imageSelectionStubFn,
+      buildTriggerLambda: buildTriggerStubFn,
+      notifyLambda: notifyStubFn,
+      errorNotifyLambda: errorNotifyStubFn,
+      teamResolutionLambda: teamResolutionStubFn,
+    });
 
     const sfnTrigger = new lambdaNodejs.NodejsFunction(this, 'SfnTrigger', {
       functionName: 'microsite-sfn-trigger',
@@ -42,7 +130,7 @@ export class MicrositeAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(30),
       environment: {
         SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
-        STATE_MACHINE_ARN: pipelineStateMachine.stateMachine.stateMachineArn,
+        STATE_MACHINE_ARN: stateMachine.stateMachineArn,
       },
       bundling: {
         externalModules: ['@aws-sdk/*'],
@@ -52,7 +140,7 @@ export class MicrositeAgentStack extends cdk.Stack {
     });
 
     databaseStack.sessionsTable.grantReadData(sfnTrigger);
-    pipelineStateMachine.stateMachine.grantStartExecution(sfnTrigger);
+    stateMachine.grantStartExecution(sfnTrigger);
 
     sfnTrigger.addEventSource(
       new lambdaEventSources.SqsEventSource(pipelineQueue.queue, {
@@ -65,7 +153,7 @@ export class MicrositeAgentStack extends cdk.Stack {
       value: sfnTrigger.functionName,
     });
     new cdk.CfnOutput(this, 'StateMachineArn', {
-      value: pipelineStateMachine.stateMachine.stateMachineArn,
+      value: stateMachine.stateMachineArn,
     });
     new cdk.CfnOutput(this, 'JobQueueUrl', {
       value: pipelineQueue.queue.queueUrl,

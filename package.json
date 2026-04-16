@@ -6,6 +6,7 @@
     "packages/cdk",
     "packages/lambdas/webhook-handler",
     "packages/lambdas/sfn-trigger",
+    "packages/lambdas/pipeline/collect-inputs",
     "packages/shared",
     "packages/scripts"
   ],

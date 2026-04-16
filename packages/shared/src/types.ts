@@ -20,6 +20,7 @@ export interface Session {
   s3_pdf_key?: string;
   s3_logo_key?: string;
   notes?: string;
+  exec_sponsor_name?: string;
   sfn_execution_arn?: string;
   task_token?: string;     // stored for waitForTaskToken resume
   build_job_id?: string;

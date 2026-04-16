@@ -1,74 +1,223 @@
 import * as cdk from 'aws-cdk-lib';
 import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
-import * as logs from 'aws-cdk-lib/aws-logs';
+import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
+
+export interface PipelineStateMachineProps {
+  intelligenceLambda: lambda.IFunction;
+  assetResolutionLambda: lambda.IFunction;
+  copyGenerationLambda: lambda.IFunction;
+  imageSelectionLambda: lambda.IFunction;
+  buildTriggerLambda: lambda.IFunction;
+  notifyLambda: lambda.IFunction;
+  errorNotifyLambda: lambda.IFunction;
+  teamResolutionLambda: lambda.IFunction;
+}
+
+// Helper to create a dedicated HandleError state so each catch target is a unique node.
+function makeErrorHandler(scope: Construct, id: string, fn: lambda.IFunction): tasks.LambdaInvoke {
+  return new tasks.LambdaInvoke(scope, id, {
+    lambdaFunction: fn,
+    payload: sfn.TaskInput.fromObject({
+      'error.$': '$.error',
+      'cause.$': '$.cause',
+      'input.$': '$$.Execution.Input',
+    }),
+    resultPath: sfn.JsonPath.DISCARD,
+  });
+}
 
 export class PipelineStateMachine extends Construct {
   public readonly stateMachine: sfn.StateMachine;
 
-  constructor(scope: Construct, id: string) {
+  constructor(scope: Construct, id: string, props: PipelineStateMachineProps) {
     super(scope, id);
 
-    const logGroup = new logs.LogGroup(this, 'StateMachineLogs', {
-      logGroupName: '/aws/states/microsite-agent-pipeline',
-      retention: logs.RetentionDays.ONE_MONTH,
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    const startPipeline = new sfn.Pass(this, 'StartPipeline', {});
+
+    // Intelligence parallel — each branch step gets its own error handler node.
+    const accountPlanAnalysis = new tasks.LambdaInvoke(this, 'AccountPlanAnalysis', {
+      lambdaFunction: props.intelligenceLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'account_plan_analysis', 'input.$': '$' }),
+      resultPath: '$.account_plan_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorAccountPlan', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const inputCollection = new sfn.Pass(this, 'InputCollection', {
-      comment: 'Phase 1 stub — replaced in Phase 4',
+    const webResearchAndSamsaraGPT = new tasks.LambdaInvoke(this, 'WebResearchAndSamsaraGPT', {
+      lambdaFunction: props.intelligenceLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'web_research_and_samsaragpt', 'input.$': '$' }),
+      resultPath: '$.web_research_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorWebResearch', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const parallelIntelligence = new sfn.Pass(this, 'ParallelIntelligence', {
-      comment: 'Phase 1 stub — 2a AccountPlanAnalysis + 2b WebResearch run in parallel',
+    const intelligenceParallel = new sfn.Parallel(this, 'IntelligencePipeline', {
+      resultPath: '$.intelligence_results',
+    })
+      .branch(accountPlanAnalysis)
+      .branch(webResearchAndSamsaraGPT)
+      .addCatch(makeErrorHandler(this, 'HandleErrorIntelligenceParallel', props.errorNotifyLambda), {
+        errors: ['States.ALL'],
+        resultPath: '$.error',
+      });
+
+    const companyReport = new tasks.LambdaInvoke(this, 'CompanyReport', {
+      lambdaFunction: props.intelligenceLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'company_report', 'input.$': '$' }),
+      resultPath: '$.company_report',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorCompanyReport', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const companyReport = new sfn.Pass(this, 'CompanyReport', {
-      comment: 'Phase 1 stub — consolidates intelligence into company report',
+    // Asset resolution parallel branches — each gets its own error handler node.
+    const teamResolution = new tasks.LambdaInvoke(this, 'TeamResolution', {
+      lambdaFunction: props.teamResolutionLambda,
+      integrationPattern: sfn.IntegrationPattern.WAIT_FOR_TASK_TOKEN,
+      payload: sfn.TaskInput.fromObject({
+        taskToken: sfn.JsonPath.taskToken,
+        'input.$': '$',
+      }),
+      heartbeat: cdk.Duration.seconds(600),
+      resultPath: '$.team_result',
+    }).addCatch(makeErrorHandler(this, 'HandleErrorTeamResolution', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const assetResolution = new sfn.Pass(this, 'AssetResolution', {
-      comment: 'Phase 1 stub — 6 parallel branches (team, hero, quotes, case studies, logo)',
+    const heroImage = new tasks.LambdaInvoke(this, 'HeroImage', {
+      lambdaFunction: props.assetResolutionLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'hero_image', 'input.$': '$' }),
+      resultPath: '$.hero_image_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorHeroImage', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const copyGeneration = new sfn.Pass(this, 'CopyGeneration', {
-      comment: 'Phase 1 stub — sequential 9-section copy generation',
+    const execQuote = new tasks.LambdaInvoke(this, 'ExecQuote', {
+      lambdaFunction: props.assetResolutionLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'exec_quote', 'input.$': '$' }),
+      resultPath: '$.exec_quote_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorExecQuote', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const imageSelection = new sfn.Pass(this, 'ImageSelection', {
-      comment: 'Phase 1 stub — coordinated single-pass image picker',
+    const customerQuote = new tasks.LambdaInvoke(this, 'CustomerQuote', {
+      lambdaFunction: props.assetResolutionLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'customer_quote', 'input.$': '$' }),
+      resultPath: '$.customer_quote_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorCustomerQuote', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const jsonAssembly = new sfn.Pass(this, 'JSONAssembly', {
-      comment: 'Phase 1 stub — assemble payload, call build API, return staging URL',
+    const caseStudies = new tasks.LambdaInvoke(this, 'CaseStudies', {
+      lambdaFunction: props.assetResolutionLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'case_studies', 'input.$': '$' }),
+      resultPath: '$.case_studies_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorCaseStudies', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
     });
 
-    const done = new sfn.Pass(this, 'Done');
+    const logoCompositing = new tasks.LambdaInvoke(this, 'LogoCompositing', {
+      lambdaFunction: props.assetResolutionLambda,
+      payload: sfn.TaskInput.fromObject({ phase: 'logo_compositing', 'input.$': '$' }),
+      resultPath: '$.logo_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorLogoCompositing', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
+    });
 
-    const definition = inputCollection
-      .next(parallelIntelligence)
+    const assetResolutionParallel = new sfn.Parallel(this, 'AssetResolution', {
+      resultPath: '$.asset_results',
+    })
+      .branch(teamResolution)
+      .branch(heroImage)
+      .branch(execQuote)
+      .branch(customerQuote)
+      .branch(caseStudies)
+      .branch(logoCompositing)
+      .addCatch(makeErrorHandler(this, 'HandleErrorAssetParallel', props.errorNotifyLambda), {
+        errors: ['States.ALL'],
+        resultPath: '$.error',
+      });
+
+    const copyGeneration = new tasks.LambdaInvoke(this, 'CopyGeneration', {
+      lambdaFunction: props.copyGenerationLambda,
+      payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
+      resultPath: '$.copy_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorCopyGeneration', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
+    });
+
+    const imageSelection = new tasks.LambdaInvoke(this, 'ImageSelection', {
+      lambdaFunction: props.imageSelectionLambda,
+      payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
+      resultPath: '$.image_selection_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorImageSelection', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
+    });
+
+    const jsonAssembly = new tasks.LambdaInvoke(this, 'JSONAssembly', {
+      lambdaFunction: props.buildTriggerLambda,
+      payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
+      resultPath: '$.build_result',
+      retryOnServiceExceptions: true,
+    }).addCatch(makeErrorHandler(this, 'HandleErrorJSONAssembly', props.errorNotifyLambda), {
+      errors: ['States.ALL'],
+      resultPath: '$.error',
+    });
+
+    const notifyUser = new tasks.LambdaInvoke(this, 'NotifyUser', {
+      lambdaFunction: props.notifyLambda,
+      payload: sfn.TaskInput.fromObject({
+        'staging_url.$': '$.build_result.Payload.staging_url',
+        'input.$': '$$.Execution.Input',
+      }),
+      resultPath: sfn.JsonPath.DISCARD,
+    });
+
+    const definition = startPipeline
+      .next(intelligenceParallel)
       .next(companyReport)
-      .next(assetResolution)
+      .next(assetResolutionParallel)
       .next(copyGeneration)
       .next(imageSelection)
       .next(jsonAssembly)
-      .next(done);
+      .next(notifyUser);
 
-    // STANDARD (not EXPRESS) because:
-    //   - EXPRESS has a hard 5-minute maximum execution duration
-    //   - The full pipeline can exceed 5 minutes — STANDARD has no overall time limit
-    //   - STANDARD supports waitForTaskToken (needed for human-in-the-loop exec sponsor step)
-    this.stateMachine = new sfn.StateMachine(this, 'Pipeline', {
-      stateMachineName: 'microsite-agent-pipeline',
+    this.stateMachine = new sfn.StateMachine(this, 'PipelineStateMachine', {
       definitionBody: sfn.DefinitionBody.fromChainable(definition),
       stateMachineType: sfn.StateMachineType.STANDARD,
-      timeout: cdk.Duration.hours(1),
+      timeout: cdk.Duration.hours(2),
+      tracingEnabled: true,
       logs: {
-        destination: logGroup,
         level: sfn.LogLevel.ALL,
         includeExecutionData: true,
+        destination: new cdk.aws_logs.LogGroup(this, 'SFNLogGroup', {
+          logGroupName: '/microsite-agent/pipeline',
+          retention: cdk.aws_logs.RetentionDays.TWO_WEEKS,
+          removalPolicy: cdk.RemovalPolicy.DESTROY,
+        }),
       },
-      tracingEnabled: true,
     });
   }
 }
