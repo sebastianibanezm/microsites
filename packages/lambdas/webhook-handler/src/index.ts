@@ -19,7 +19,12 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     return { statusCode: 401, body: 'Unauthorized' };
   }
 
-  const body = JSON.parse(rawBody);
+  let body: Record<string, any>;
+  try {
+    body = JSON.parse(rawBody) as Record<string, any>;
+  } catch {
+    return { statusCode: 400, body: 'Bad Request' };
+  }
 
   // 2. URL verification challenge (Slack sends this during app setup)
   if (body.type === 'url_verification') {

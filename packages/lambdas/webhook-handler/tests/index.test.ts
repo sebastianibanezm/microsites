@@ -81,6 +81,13 @@ describe('handler', () => {
     expect(result.body).toBe('Unauthorized');
   });
 
+  it('returns 400 for malformed JSON body', async () => {
+    (verifySlackSignature as jest.MockedFunction<typeof verifySlackSignature>).mockResolvedValue(undefined);
+    const event = { body: 'not-valid-json', headers: {} } as any;
+    const result = await handler(event, {} as any, () => {});
+    expect(result).toMatchObject({ statusCode: 400 });
+  });
+
   it('sends DM to unauthorized user and returns 200', async () => {
     mockedCheckAllowlist.mockRejectedValueOnce(new Error('not allowed'));
     const event = makeEvent({

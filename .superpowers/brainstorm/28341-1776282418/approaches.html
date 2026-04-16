@@ -1,0 +1,203 @@
+<style>
+  .approach { margin-bottom: 28px; }
+  .approach-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px;
+  }
+  .approach-letter {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; flex-shrink: 0;
+  }
+  .a .approach-letter { background: #dbeafe; color: #1e40af; }
+  .b .approach-letter { background: #ede9fe; color: #4c1d95; }
+  .c .approach-letter { background: #d1fae5; color: #065f46; }
+  .approach-title { font-size: 15px; font-weight: 700; }
+  .approach-subtitle { font-size: 12px; color: #6b7280; margin-top: 1px; }
+  .stack {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .chip {
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    border: 1.5px solid;
+  }
+  .chip.blue { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .chip.purple { background: #ede9fe; color: #4c1d95; border-color: #c4b5fd; }
+  .chip.green { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+  .chip.orange { background: #ffedd5; color: #7c2d12; border-color: #fdba74; }
+  .chip.gray { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+  .pros-cons {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    font-size: 12px;
+  }
+  .pros { background: #f0fdf4; border-radius: 8px; padding: 8px 12px; }
+  .cons { background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
+  .pros h4 { color: #166534; margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .cons h4 { color: #991b1b; margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .pros li, .cons li { color: #374151; margin-bottom: 3px; }
+  .rec-badge {
+    display: inline-block;
+    background: #fef9c3; color: #713f12;
+    border: 1.5px solid #fde047;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 12px;
+    letter-spacing: 0.05em; margin-left: 8px;
+    vertical-align: middle;
+  }
+  .divider { height: 1px; background: #e5e7eb; margin: 20px 0; }
+  .flow {
+    display: flex; align-items: center; gap: 4px;
+    flex-wrap: wrap; margin-bottom: 10px; font-size: 12px;
+  }
+  .flow-step {
+    background: #f9fafb; border: 1px solid #e5e7eb;
+    border-radius: 6px; padding: 4px 8px;
+    font-weight: 500;
+  }
+  .flow-arrow { color: #9ca3af; }
+</style>
+
+<h2>Three Approaches</h2>
+<p class="subtitle">How should the orchestration agent be built and deployed?</p>
+
+<div class="options">
+
+  <!-- OPTION A -->
+  <div class="option a" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <div class="approach-header">
+        <div>
+          <div class="approach-title">Claude API Agent + Vercel <span class="rec-badge">⭐ RECOMMENDED</span></div>
+          <div class="approach-subtitle">A stateful AI agent with tools, deployed serverless</div>
+        </div>
+      </div>
+      <div class="stack">
+        <span class="chip blue">Slack Bolt (Node.js)</span>
+        <span class="chip purple">Claude API + Tool Use</span>
+        <span class="chip green">Vercel Serverless</span>
+        <span class="chip orange">Supabase (state)</span>
+        <span class="chip gray">Airtable API</span>
+        <span class="chip gray">Contentful Mgmt API</span>
+      </div>
+      <div class="flow">
+        <div class="flow-step">Slack DM</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Vercel webhook</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Claude agent</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Tools run</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Slack reply</div>
+      </div>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>Pros</h4>
+          <ul>
+            <li>Claude handles conversation state natively — no scripted dialog trees</li>
+            <li>Tools are just functions — easy to add/swap (SamsaraGPT, logo API, etc.)</li>
+            <li>Vercel handles scaling, zero infra to manage</li>
+            <li>Full visibility into what the agent decides at each step</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>Cons</h4>
+          <ul>
+            <li>Long-running jobs (build pipeline) need async handling — Supabase tracks state between Slack messages</li>
+            <li>Vercel free tier has 10s function limit — needs background workers or queues for the pipeline</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION B -->
+  <div class="option b" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <div class="approach-header">
+        <div>
+          <div class="approach-title">n8n Workflow + Claude API</div>
+          <div class="approach-subtitle">Visual workflow engine drives the pipeline, Claude handles AI steps</div>
+        </div>
+      </div>
+      <div class="stack">
+        <span class="chip blue">n8n (self-hosted or cloud)</span>
+        <span class="chip purple">Claude API (AI nodes)</span>
+        <span class="chip gray">Slack node</span>
+        <span class="chip gray">Airtable node</span>
+        <span class="chip gray">HTTP nodes</span>
+      </div>
+      <div class="flow">
+        <div class="flow-step">Slack message</div><div class="flow-arrow">→</div>
+        <div class="flow-step">n8n trigger</div><div class="flow-arrow">→</div>
+        <div class="flow-step">n8n workflow</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Claude nodes</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Slack reply</div>
+      </div>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>Pros</h4>
+          <ul>
+            <li>Visual workflow — non-engineers can see and tweak the pipeline</li>
+            <li>Built-in retry logic and step-level error handling</li>
+            <li>Many pre-built connectors (Slack, Airtable, HTTP)</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>Cons</h4>
+          <ul>
+            <li>Conversation state is awkward — n8n isn't designed for back-and-forth dialog</li>
+            <li>Another platform to host and maintain</li>
+            <li>Less flexible for dynamic agent behavior (branching, tool selection)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION C -->
+  <div class="option c" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <div class="approach-header">
+        <div>
+          <div class="approach-title">Supabase Edge Functions + Claude API</div>
+          <div class="approach-subtitle">Supabase as both the backend runtime and state store</div>
+        </div>
+      </div>
+      <div class="stack">
+        <span class="chip blue">Slack Bolt (Deno)</span>
+        <span class="chip purple">Claude API + Tool Use</span>
+        <span class="chip green">Supabase Edge Functions</span>
+        <span class="chip orange">Supabase DB (state + queue)</span>
+        <span class="chip gray">Supabase Storage (logos)</span>
+      </div>
+      <div class="flow">
+        <div class="flow-step">Slack DM</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Edge Function</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Claude agent</div><div class="flow-arrow">→</div>
+        <div class="flow-step">DB queue</div><div class="flow-arrow">→</div>
+        <div class="flow-step">Slack reply</div>
+      </div>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>Pros</h4>
+          <ul>
+            <li>Single platform for compute + state + file storage</li>
+            <li>Supabase Storage can hold composited logos before Contentful upload</li>
+            <li>No cold-start issues like Vercel</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>Cons</h4>
+          <ul>
+            <li>Edge functions are Deno — smaller ecosystem than Node.js</li>
+            <li>More complex setup than Vercel for a Slack webhook</li>
+            <li>Supabase queue (pg_cron / pg_notify) adds complexity</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

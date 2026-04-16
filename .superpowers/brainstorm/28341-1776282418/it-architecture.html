@@ -1,0 +1,241 @@
+<style>
+  body { font-size: 13px; }
+  .section { margin-bottom: 24px; }
+  .section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #6b7280;
+    margin-bottom: 10px; padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .flow-diagram {
+    display: flex; flex-direction: column; gap: 4px;
+    max-width: 780px; margin: 0 auto 28px;
+  }
+  .flow-row { display: flex; align-items: center; gap: 4px; }
+  .flow-box {
+    border-radius: 7px; padding: 7px 12px;
+    font-size: 12px; font-weight: 500;
+    border: 1.5px solid; text-align: center;
+    white-space: nowrap;
+  }
+  .flow-arrow { color: #9ca3af; font-size: 14px; padding: 0 2px; flex-shrink: 0; }
+  .flow-down { display: flex; justify-content: center; color: #9ca3af; font-size: 14px; margin: 2px 0; }
+  .slack  { background:#e8f4fd; color:#1264a3; border-color:#a8d4f5; }
+  .aws    { background:#fff3e0; color:#7c4700; border-color:#ffb74d; }
+  .claude { background:#ede9fe; color:#4c1d95; border-color:#c4b5fd; }
+  .ext    { background:#f3f4f6; color:#374151; border-color:#d1d5db; }
+  .samsara{ background:#d1fae5; color:#065f46; border-color:#6ee7b7; }
+  .note   { font-size: 11px; color: #6b7280; margin-top: 3px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 7px 10px; background: #f9fafb; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
+  td { padding: 7px 10px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .tag.aws { background:#fff3e0; color:#7c4700; border: 1px solid #ffb74d; }
+  .tag.ext { background:#f3f4f6; color:#374151; border: 1px solid #d1d5db; }
+  .tag.samsara { background:#d1fae5; color:#065f46; border: 1px solid #6ee7b7; }
+  .tag.claude { background:#ede9fe; color:#4c1d95; border: 1px solid #c4b5fd; }
+
+  .data-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .df-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
+  .df-box h4 { font-size: 12px; font-weight: 700; margin: 0 0 6px; }
+  .df-box ul { margin: 0; padding-left: 16px; font-size: 11px; color: #4b5563; }
+  .df-box li { margin-bottom: 3px; }
+</style>
+
+<h2>System Architecture — Samsara Microsite Agent</h2>
+<p class="subtitle">AWS-hosted AI agent that automates custom microsite creation via Slack</p>
+
+<!-- FLOW DIAGRAM -->
+<div class="section">
+  <div class="section-title">Request Flow</div>
+  <div class="flow-diagram">
+
+    <div class="flow-row">
+      <div class="flow-box slack">📱 Sales Rep (Slack DM)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box aws">API Gateway<br><span style="font-size:10px;color:#9a6100">HTTPS webhook endpoint</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box aws">Lambda A — Webhook Handler<br><span style="font-size:10px;color:#9a6100">Validates Slack signature · Acks in &lt;1s</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box aws">SQS Queue<br><span style="font-size:10px;color:#9a6100">Job buffer</span></div>
+    </div>
+
+    <div class="flow-down">↓</div>
+
+    <div class="flow-row">
+      <div class="flow-box aws" style="flex:1">Lambda B — Pipeline Orchestrator<br><span style="font-size:10px;color:#9a6100">Reads from SQS · No time limit · Sends Slack progress updates</span></div>
+    </div>
+
+    <div class="flow-down">↓ runs in parallel where safe, sequential where needed</div>
+
+    <div class="flow-row" style="gap:6px;flex-wrap:wrap">
+      <div class="flow-box claude" style="flex:1">Claude API<br><span style="font-size:10px;color:#5b21b6">Copy generation<br>Content decisions</span></div>
+      <div class="flow-box ext" style="flex:1">SamsaraGPT API<br><span style="font-size:10px;color:#374151">Account intel<br>Team lookup</span></div>
+      <div class="flow-box ext" style="flex:1">Airtable API<br><span style="font-size:10px;color:#374151">Images · Quotes<br>Case Studies</span></div>
+      <div class="flow-box ext" style="flex:1">Contentful Mgmt API<br><span style="font-size:10px;color:#374151">Asset upload<br>Logo storage</span></div>
+    </div>
+
+    <div class="flow-down">↓</div>
+
+    <div class="flow-row">
+      <div class="flow-box samsara" style="flex:1">growth-api.samsara-staging.com/ai/contentful/builds<br><span style="font-size:10px;color:#065f46">Receives assembled JSON payload → builds Contentful staging site</span></div>
+    </div>
+
+    <div class="flow-down">↓</div>
+
+    <div class="flow-row">
+      <div class="flow-box slack" style="flex:1">📱 Sales Rep receives Staging URL via Slack DM</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TECH STACK TABLE -->
+<div class="section">
+  <div class="section-title">Full Tech Stack</div>
+  <table>
+    <tr>
+      <th>Component</th>
+      <th>Technology</th>
+      <th>Hosted By</th>
+      <th>Purpose</th>
+    </tr>
+    <tr>
+      <td><strong>Webhook endpoint</strong></td>
+      <td>AWS API Gateway</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Receives Slack events via HTTPS</td>
+    </tr>
+    <tr>
+      <td><strong>Webhook handler</strong></td>
+      <td>AWS Lambda (Node.js)</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Validates Slack signature, acknowledges in &lt;1s, enqueues job</td>
+    </tr>
+    <tr>
+      <td><strong>Job queue</strong></td>
+      <td>AWS SQS</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Decouples Slack response from long-running pipeline</td>
+    </tr>
+    <tr>
+      <td><strong>Pipeline runner</strong></td>
+      <td>AWS Lambda (Node.js)</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Orchestrates all pipeline steps, sends Slack progress updates</td>
+    </tr>
+    <tr>
+      <td><strong>Conversation state</strong></td>
+      <td>AWS DynamoDB</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Tracks which step each user is on between Slack messages</td>
+    </tr>
+    <tr>
+      <td><strong>File storage</strong></td>
+      <td>AWS S3</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Temporary storage for uploaded PDFs and logo PNGs</td>
+    </tr>
+    <tr>
+      <td><strong>Secrets</strong></td>
+      <td>AWS Secrets Manager</td>
+      <td><span class="tag aws">AWS</span></td>
+      <td>Slack tokens, API keys, Contentful credentials</td>
+    </tr>
+    <tr>
+      <td><strong>AI orchestration</strong></td>
+      <td>Claude API (claude-sonnet-4-6)</td>
+      <td><span class="tag claude">Anthropic</span></td>
+      <td>Copy generation, content decisions, image selection logic</td>
+    </tr>
+    <tr>
+      <td><strong>Account intelligence</strong></td>
+      <td>SamsaraGPT API</td>
+      <td><span class="tag samsara">Samsara</span></td>
+      <td>Salesforce account data, team members, product knowledge</td>
+    </tr>
+    <tr>
+      <td><strong>Content library</strong></td>
+      <td>Airtable API</td>
+      <td><span class="tag ext">Airtable</span></td>
+      <td>Image bank, quotes, case studies, section templates</td>
+    </tr>
+    <tr>
+      <td><strong>CMS / asset store</strong></td>
+      <td>Contentful Management API</td>
+      <td><span class="tag ext">Contentful</span></td>
+      <td>Logo asset upload, staging site build</td>
+    </tr>
+    <tr>
+      <td><strong>Site build trigger</strong></td>
+      <td>growth-api.samsara-staging.com</td>
+      <td><span class="tag samsara">Samsara</span></td>
+      <td>Internal API that triggers Contentful site assembly</td>
+    </tr>
+    <tr>
+      <td><strong>User interface</strong></td>
+      <td>Slack Bot (Bolt SDK)</td>
+      <td><span class="tag ext">Slack</span></td>
+      <td>Collects inputs, sends progress updates and final URL</td>
+    </tr>
+  </table>
+</div>
+
+<!-- DATA FLOWS -->
+<div class="section">
+  <div class="section-title">Data In / Data Out</div>
+  <div class="data-flow">
+    <div class="df-box">
+      <h4>Data entering from users</h4>
+      <ul>
+        <li>Account name (text)</li>
+        <li>Account plan (PDF — stored in S3, deleted after processing)</li>
+        <li>Company logo (PNG — stored in S3, uploaded to Contentful)</li>
+        <li>Optional notes (text)</li>
+      </ul>
+    </div>
+    <div class="df-box">
+      <h4>Data pulled from external systems</h4>
+      <ul>
+        <li>Account team, exec sponsor (Salesforce via SamsaraGPT)</li>
+        <li>Company intel, product relevance (SamsaraGPT)</li>
+        <li>Public web data (web research via Claude)</li>
+        <li>Images, quotes, case studies (Airtable)</li>
+      </ul>
+    </div>
+    <div class="df-box">
+      <h4>Data stored in AWS</h4>
+      <ul>
+        <li>S3: uploaded files (temporary, auto-deleted after 24h)</li>
+        <li>DynamoDB: conversation state (per user, per session)</li>
+        <li>Secrets Manager: API credentials (no plaintext secrets in code)</li>
+      </ul>
+    </div>
+    <div class="df-box">
+      <h4>Data written to external systems</h4>
+      <ul>
+        <li>Contentful: composited logo asset</li>
+        <li>Contentful: staging site (via Samsara internal API)</li>
+        <li>Airtable: new request record (for audit trail)</li>
+        <li>Slack: progress messages + staging URL</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Security Notes</div>
+  <table>
+    <tr><th>Concern</th><th>How it's addressed</th></tr>
+    <tr><td>Slack webhook verification</td><td>Every inbound request validated against Slack signing secret before processing</td></tr>
+    <tr><td>No third-party cloud</td><td>All compute runs inside Samsara's AWS account — no Vercel, no Heroku</td></tr>
+    <tr><td>Sensitive file handling</td><td>PDFs and logos stored in private S3 bucket, auto-deleted after 24h, never logged</td></tr>
+    <tr><td>Credentials</td><td>All API keys in Secrets Manager — never hardcoded, never in environment variables in plaintext</td></tr>
+    <tr><td>Least privilege IAM</td><td>Each Lambda has its own IAM role scoped to only what it needs</td></tr>
+  </table>
+</div>

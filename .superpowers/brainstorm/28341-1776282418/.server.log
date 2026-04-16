@@ -1,0 +1,6 @@
+{"type":"server-started","port":51437,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:51437","screen_dir":"/Users/sebastian.ibanez/Documents/Microsites/.superpowers/brainstorm/28341-1776282418"}
+{"type":"screen-added","file":"/Users/sebastian.ibanez/Documents/Microsites/.superpowers/brainstorm/28341-1776282418/architecture-overview.html"}
+{"type":"screen-added","file":"/Users/sebastian.ibanez/Documents/Microsites/.superpowers/brainstorm/28341-1776282418/approaches.html"}
+{"type":"screen-added","file":"/Users/sebastian.ibanez/Documents/Microsites/.superpowers/brainstorm/28341-1776282418/waiting-1.html"}
+{"type":"screen-added","file":"/Users/sebastian.ibanez/Documents/Microsites/.superpowers/brainstorm/28341-1776282418/it-architecture.html"}
+{"type":"server-stopped","reason":"idle timeout"}
