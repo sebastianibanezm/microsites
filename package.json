@@ -6,7 +6,8 @@
     "packages/cdk",
     "packages/lambdas/webhook-handler",
     "packages/lambdas/sfn-trigger",
-    "packages/shared"
+    "packages/shared",
+    "packages/scripts"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",

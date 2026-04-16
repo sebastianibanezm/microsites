@@ -26,9 +26,11 @@ import {
   getSectionTemplates,
   createRequest,
   updateRequest,
+  _resetClient,
 } from '../airtable-client';
 
 beforeEach(() => {
+  _resetClient();
   mockEachPage = jest.fn();
   mockCreate = jest.fn();
   mockUpdate = jest.fn();
@@ -61,6 +63,28 @@ describe('getImageBank', () => {
     expect(result.map((r) => r.id)).not.toContain('rec2');
     expect(result.find((r) => r.id === 'rec1')?.specificity).toBe(3);
     expect(result.find((r) => r.id === 'rec3')?.specificity).toBe(7);
+  });
+
+  it('fetchAll accumulates records across multiple pages', async () => {
+    // Simulate two pages of results
+    mockEachPage.mockImplementation((pageFn: Function, doneFn: Function) => {
+      pageFn([
+        { id: 'r1', fields: { name: 'A', description: '', in_depth_description: '', contentful_id: 'cft1', batch: '', specificity: 1, tags: [] } },
+      ], () => {});
+      pageFn([
+        { id: 'r2', fields: { name: 'B', description: '', in_depth_description: '', contentful_id: 'cft2', batch: '', specificity: 2, tags: [] } },
+      ], () => {});
+      doneFn(null);
+    });
+    const results = await getImageBank();
+    expect(results).toHaveLength(2);
+  });
+
+  it('getImageBank propagates eachPage errors', async () => {
+    mockEachPage.mockImplementation((_pageFn: Function, doneFn: Function) => {
+      doneFn(new Error('Airtable rate limit'));
+    });
+    await expect(getImageBank()).rejects.toThrow('Airtable rate limit');
   });
 });
 

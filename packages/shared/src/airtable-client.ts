@@ -195,3 +195,8 @@ export async function updateRequest(
     );
   });
 }
+
+/** Resets the cached client — for testing only. */
+export function _resetClient(): void {
+  _client = null;
+}
