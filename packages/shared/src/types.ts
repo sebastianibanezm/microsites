@@ -139,3 +139,54 @@ export interface AirtableRequestRecord {
   completed_at?: string;
   job_id: string;
 }
+
+export interface AccountPlanSummary {
+  account_name: string;
+  industry: string;
+  segment: string;
+  region: string;
+  key_initiatives: string[];
+  pain_points: string[];
+  current_products: string[];
+  contract_value?: string;
+  renewal_date?: string;
+  notes: string;
+}
+
+export interface SamsaraGPTResponse {
+  response: string;
+  sources: string[];
+  account_data?: {
+    industry: string;
+    segment: string;
+    region: string;
+    account_team: { name: string; title: string; email: string }[];
+    exec_sponsor?: { name: string; title: string };
+  };
+}
+
+export interface CompanyReport {
+  account_name: string;
+  industry: string;
+  segment: string;
+  region: string;
+  country: string;
+  language: 'en-US' | 'es-MX';
+  company_summary: string;
+  key_initiatives: string[];
+  samsara_relevance: string;
+  account_team: { name: string; title: string; email: string }[];
+  exec_sponsor: { name: string; title: string } | null;
+  samsaragpt_available: boolean;
+}
+
+export interface TavilySearchResult {
+  url: string;
+  title: string;
+  content: string;
+  score: number;
+}
+
+export interface TavilySearchResponse {
+  results: TavilySearchResult[];
+}

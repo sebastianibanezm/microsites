@@ -5,7 +5,9 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
 
 export interface PipelineStateMachineProps {
-  intelligenceLambda: lambda.IFunction;
+  accountPlanAnalysisLambda: lambda.IFunction;
+  webResearchLambda: lambda.IFunction;
+  companyReportLambda: lambda.IFunction;
   assetResolutionLambda: lambda.IFunction;
   copyGenerationLambda: lambda.IFunction;
   imageSelectionLambda: lambda.IFunction;
@@ -38,7 +40,7 @@ export class PipelineStateMachine extends Construct {
 
     // Intelligence parallel — each branch step gets its own error handler node.
     const accountPlanAnalysis = new tasks.LambdaInvoke(this, 'AccountPlanAnalysis', {
-      lambdaFunction: props.intelligenceLambda,
+      lambdaFunction: props.accountPlanAnalysisLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'account_plan_analysis', 'input.$': '$' }),
       resultPath: '$.account_plan_result',
       retryOnServiceExceptions: true,
@@ -48,7 +50,7 @@ export class PipelineStateMachine extends Construct {
     });
 
     const webResearchAndSamsaraGPT = new tasks.LambdaInvoke(this, 'WebResearchAndSamsaraGPT', {
-      lambdaFunction: props.intelligenceLambda,
+      lambdaFunction: props.webResearchLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'web_research_and_samsaragpt', 'input.$': '$' }),
       resultPath: '$.web_research_result',
       retryOnServiceExceptions: true,
@@ -68,7 +70,7 @@ export class PipelineStateMachine extends Construct {
       });
 
     const companyReport = new tasks.LambdaInvoke(this, 'CompanyReport', {
-      lambdaFunction: props.intelligenceLambda,
+      lambdaFunction: props.companyReportLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'company_report', 'input.$': '$' }),
       resultPath: '$.company_report',
       retryOnServiceExceptions: true,

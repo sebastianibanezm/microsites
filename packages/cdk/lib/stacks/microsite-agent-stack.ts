@@ -29,13 +29,69 @@ export class MicrositeAgentStack extends cdk.Stack {
       slackSecret: databaseStack.slackSecret,
     });
 
-    const intelligenceStubFn = new lambda.Function(this, 'IntelligenceStub', {
-      functionName: 'microsite-pipeline-intelligence',
+    const accountPlanAnalysisFn = new lambdaNodejs.NodejsFunction(this, 'AccountPlanAnalysis', {
+      functionName: 'microsite-pipeline-account-plan-analysis',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/intelligence/src'),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/intelligence/account-plan-analysis/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        SLACK_BOT_TOKEN: 'placeholder',
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: {
+        externalModules: ['@aws-sdk/*'],
+        minify: false,
+        sourceMap: true,
+      },
     });
+
+    const webResearchFn = new lambdaNodejs.NodejsFunction(this, 'WebResearch', {
+      functionName: 'microsite-pipeline-web-research',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/intelligence/web-research/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        SLACK_BOT_TOKEN: 'placeholder',
+        TAVILY_API_KEY: 'placeholder',
+        SAMSARAGPT_API_KEY: 'placeholder',
+        SAMSARAGPT_API_URL: 'placeholder',
+        SAMSARAGPT_STUB: 'true',
+      },
+      bundling: {
+        externalModules: ['@aws-sdk/*'],
+        minify: false,
+        sourceMap: true,
+      },
+    });
+
+    const companyReportFn = new lambdaNodejs.NodejsFunction(this, 'CompanyReport', {
+      functionName: 'microsite-pipeline-company-report',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/intelligence/company-report/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        SLACK_BOT_TOKEN: 'placeholder',
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: {
+        externalModules: ['@aws-sdk/*'],
+        minify: false,
+        sourceMap: true,
+      },
+    });
+
+    databaseStack.sessionsTable.grantReadWriteData(accountPlanAnalysisFn);
+    databaseStack.sessionsTable.grantReadWriteData(webResearchFn);
+    databaseStack.sessionsTable.grantReadWriteData(companyReportFn);
 
     const assetResolutionStubFn = new lambda.Function(this, 'AssetResolutionStub', {
       functionName: 'microsite-pipeline-asset-resolution',
@@ -108,7 +164,9 @@ export class MicrositeAgentStack extends cdk.Stack {
     }));
 
     const { stateMachine } = new PipelineStateMachine(this, 'Pipeline', {
-      intelligenceLambda: intelligenceStubFn,
+      accountPlanAnalysisLambda: accountPlanAnalysisFn,
+      webResearchLambda: webResearchFn,
+      companyReportLambda: companyReportFn,
       assetResolutionLambda: assetResolutionStubFn,
       copyGenerationLambda: copyGenerationStubFn,
       imageSelectionLambda: imageSelectionStubFn,

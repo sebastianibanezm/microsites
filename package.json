@@ -7,6 +7,7 @@
     "packages/lambdas/webhook-handler",
     "packages/lambdas/sfn-trigger",
     "packages/lambdas/pipeline/collect-inputs",
+    "packages/lambdas/pipeline/intelligence/account-plan-analysis",
     "packages/shared",
     "packages/scripts"
   ],
