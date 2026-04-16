@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Samsara Microsite Agent — System Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; color: #111; background: #fff; padding: 40px; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .subtitle { color: #6b7280; font-size: 13px; margin-bottom: 32px; }
+  h2 { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e5e7eb; margin-top: 28px; }
+  /* Flow */
+  .flow { display: flex; flex-direction: column; gap: 5px; margin-bottom: 28px; }
+  .flow-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .flow-down { text-align: center; color: #9ca3af; font-size: 14px; margin: 2px 0; }
+  .box { border-radius: 7px; padding: 8px 13px; font-size: 12px; font-weight: 500; border: 1.5px solid; text-align: center; white-space: nowrap; line-height: 1.4; }
+  .box small { font-size: 10px; display: block; font-weight: 400; opacity: 0.8; }
+  .box.flex { flex: 1; white-space: normal; }
+  .arrow { color: #9ca3af; font-size: 14px; flex-shrink: 0; }
+  .slack  { background:#e8f4fd; color:#1264a3; border-color:#a8d4f5; }
+  .aws    { background:#fff3e0; color:#7c4700; border-color:#ffb74d; }
+  .claude { background:#ede9fe; color:#4c1d95; border-color:#c4b5fd; }
+  .ext    { background:#f3f4f6; color:#374151; border-color:#d1d5db; }
+  .samsara{ background:#d1fae5; color:#065f46; border-color:#6ee7b7; }
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+  th { text-align: left; padding: 7px 10px; background: #f9fafb; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
+  td { padding: 7px 10px; border-bottom: 1px solid #f3f4f6; vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+  .tag.aws    { background:#fff3e0; color:#7c4700; border:1px solid #ffb74d; }
+  .tag.ext    { background:#f3f4f6; color:#374151; border:1px solid #d1d5db; }
+  .tag.samsara{ background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; }
+  .tag.claude { background:#ede9fe; color:#4c1d95; border:1px solid #c4b5fd; }
+  /* Grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card { background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:12px; }
+  .card h4 { font-size:12px; font-weight:700; margin-bottom:6px; }
+  .card ul { padding-left:16px; }
+  .card li { font-size:11px; color:#4b5563; margin-bottom:3px; }
+  @media print { body { padding: 20px; } }
+</style>
+</head>
+<body>
+
+<h1>Samsara Microsite Agent — System Architecture</h1>
+<p class="subtitle">AWS-hosted AI agent that automates custom microsite creation end-to-end via Slack</p>
+
+<h2>Request Flow</h2>
+<div class="flow">
+  <div class="flow-row">
+    <div class="box slack">📱 Sales Rep<br><small>Slack DM</small></div>
+    <div class="arrow">→</div>
+    <div class="box aws">AWS API Gateway<br><small>HTTPS webhook endpoint</small></div>
+    <div class="arrow">→</div>
+    <div class="box aws">Lambda A — Webhook Handler<br><small>Validates Slack signature · Acks in &lt;1s</small></div>
+    <div class="arrow">→</div>
+    <div class="box aws">AWS SQS<br><small>Job queue</small></div>
+  </div>
+  <div class="flow-down">↓</div>
+  <div class="flow-row">
+    <div class="box aws flex">Lambda B — Pipeline Orchestrator<br><small>Reads from SQS · No time limit · Sends Slack progress updates throughout</small></div>
+  </div>
+  <div class="flow-down">↓ runs steps in parallel where safe, sequential where needed</div>
+  <div class="flow-row">
+    <div class="box claude flex">Claude API<br><small>Copy generation · Content decisions · Image selection</small></div>
+    <div class="box ext flex">SamsaraGPT API<br><small>Account intel · Team lookup · Product knowledge</small></div>
+    <div class="box ext flex">Airtable API<br><small>Images · Quotes · Case Studies · Templates</small></div>
+    <div class="box ext flex">Contentful Mgmt API<br><small>Logo asset upload</small></div>
+  </div>
+  <div class="flow-down">↓</div>
+  <div class="flow-row">
+    <div class="box samsara flex">growth-api.samsara-staging.com/ai/contentful/builds<br><small>Internal Samsara API — receives assembled JSON payload and builds the Contentful staging site</small></div>
+  </div>
+  <div class="flow-down">↓</div>
+  <div class="flow-row">
+    <div class="box slack flex">📱 Sales Rep receives Staging URL via Slack DM</div>
+  </div>
+</div>
+
+<h2>Full Tech Stack</h2>
+<table>
+  <tr><th>Component</th><th>Technology</th><th>Hosted By</th><th>Purpose</th></tr>
+  <tr><td><strong>Webhook endpoint</strong></td><td>AWS API Gateway</td><td><span class="tag aws">AWS</span></td><td>Receives Slack events via HTTPS</td></tr>
+  <tr><td><strong>Webhook handler</strong></td><td>AWS Lambda (Node.js)</td><td><span class="tag aws">AWS</span></td><td>Validates Slack signing secret, acknowledges in &lt;1s, enqueues job</td></tr>
+  <tr><td><strong>Job queue</strong></td><td>AWS SQS</td><td><span class="tag aws">AWS</span></td><td>Decouples instant Slack response from long-running pipeline</td></tr>
+  <tr><td><strong>Pipeline runner</strong></td><td>AWS Lambda (Node.js)</td><td><span class="tag aws">AWS</span></td><td>Orchestrates all pipeline steps, sends Slack progress updates</td></tr>
+  <tr><td><strong>Conversation state</strong></td><td>AWS DynamoDB</td><td><span class="tag aws">AWS</span></td><td>Tracks which step each user is on between Slack messages</td></tr>
+  <tr><td><strong>File storage</strong></td><td>AWS S3</td><td><span class="tag aws">AWS</span></td><td>Temporary storage for uploaded PDFs and logo PNGs (auto-deleted after 24h)</td></tr>
+  <tr><td><strong>Secrets</strong></td><td>AWS Secrets Manager</td><td><span class="tag aws">AWS</span></td><td>Slack tokens, API keys, Contentful credentials — never hardcoded</td></tr>
+  <tr><td><strong>AI orchestration</strong></td><td>Claude API (Anthropic)</td><td><span class="tag claude">Anthropic</span></td><td>Copy generation, content decisions, image selection logic</td></tr>
+  <tr><td><strong>Account intelligence</strong></td><td>SamsaraGPT API</td><td><span class="tag samsara">Samsara</span></td><td>Salesforce account data, team members, exec sponsor, product knowledge</td></tr>
+  <tr><td><strong>Content library</strong></td><td>Airtable API</td><td><span class="tag ext">Airtable</span></td><td>Image bank, customer quotes, case studies, section templates</td></tr>
+  <tr><td><strong>CMS / asset store</strong></td><td>Contentful Management API</td><td><span class="tag ext">Contentful</span></td><td>Logo asset upload, staging site assembly</td></tr>
+  <tr><td><strong>Site build trigger</strong></td><td>growth-api.samsara-staging.com</td><td><span class="tag samsara">Samsara</span></td><td>Internal Samsara API that triggers Contentful site build</td></tr>
+  <tr><td><strong>User interface</strong></td><td>Slack Bot (Bolt SDK)</td><td><span class="tag ext">Slack</span></td><td>Collects user inputs, sends progress updates, delivers final staging URL</td></tr>
+</table>
+
+<h2>Data Flows</h2>
+<div class="grid2">
+  <div class="card">
+    <h4>Data entering from users</h4>
+    <ul>
+      <li>Account name (text)</li>
+      <li>Account plan (PDF — stored in S3, deleted after 24h)</li>
+      <li>Company logo (PNG — stored in S3, uploaded to Contentful)</li>
+      <li>Optional notes (text)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Data pulled from external systems</h4>
+    <ul>
+      <li>Account team &amp; exec sponsor (Salesforce via SamsaraGPT)</li>
+      <li>Company intel &amp; product relevance (SamsaraGPT)</li>
+      <li>Public web data (web research)</li>
+      <li>Images, quotes, case studies (Airtable)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Data stored in AWS</h4>
+    <ul>
+      <li>S3: uploaded files (private bucket, auto-deleted after 24h)</li>
+      <li>DynamoDB: conversation state (per user, per session)</li>
+      <li>Secrets Manager: API credentials (no plaintext secrets in code or env vars)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Data written to external systems</h4>
+    <ul>
+      <li>Contentful: composited logo asset</li>
+      <li>Contentful: staging site (via Samsara internal API)</li>
+      <li>Airtable: new request record (audit trail)</li>
+      <li>Slack: progress messages + staging URL</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Security</h2>
+<table>
+  <tr><th>Concern</th><th>How it's addressed</th></tr>
+  <tr><td><strong>Slack webhook verification</strong></td><td>Every inbound request validated against Slack signing secret before any processing occurs</td></tr>
+  <tr><td><strong>No third-party cloud</strong></td><td>All compute runs inside Samsara's own AWS account — no Vercel, no Heroku, no external hosting</td></tr>
+  <tr><td><strong>Sensitive file handling</strong></td><td>PDFs and logos stored in a private S3 bucket with a 24-hour auto-delete lifecycle policy; never logged or persisted beyond that</td></tr>
+  <tr><td><strong>Credentials management</strong></td><td>All API keys stored in AWS Secrets Manager — never hardcoded, never in plaintext environment variables</td></tr>
+  <tr><td><strong>Least-privilege IAM</strong></td><td>Each Lambda function has its own IAM role scoped only to the specific resources it needs to access</td></tr>
+  <tr><td><strong>No data at rest beyond session</strong></td><td>DynamoDB conversation state records are TTL'd and auto-expire after session completion</td></tr>
+</table>
+
+</body>
+</html>
