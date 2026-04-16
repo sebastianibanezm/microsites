@@ -1,0 +1,16 @@
+{
+  "name": "@samsara-microsite/sfn-trigger",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@samsara-microsite/shared": "*"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.140",
+    "typescript": "^5.4.0"
+  }
+}
