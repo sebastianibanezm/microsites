@@ -114,6 +114,18 @@ describe('getLatestAssistantMessage', () => {
     mockMessagesList.mockResolvedValue({ data: [] });
     await expect(getLatestAssistantMessage('sk-test', 'thread_abc')).rejects.toThrow('No assistant message');
   });
+
+  it('throws if assistant message has no text content', async () => {
+    mockMessagesList.mockResolvedValue({
+      data: [
+        {
+          role: 'assistant',
+          content: [{ type: 'image_file', image_file: { file_id: 'file_123' } }],
+        },
+      ],
+    });
+    await expect(getLatestAssistantMessage('sk-test', 'thread_abc')).rejects.toThrow('No text content');
+  });
 });
 
 describe('listAllAssistants', () => {

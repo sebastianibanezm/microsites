@@ -80,6 +80,7 @@ export async function listAllAssistants(apiKey: string): Promise<AssistantInfo[]
       }
     }
     if (!page.has_more) break;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     after = (page as any).last_id ?? undefined;
   }
 
