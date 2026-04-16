@@ -30,7 +30,6 @@
     "@aws-cdk/aws-s3:serverAccessLogsUseBucketPolicy": true,
     "@aws-cdk/aws-sns-subscriptions:restrictSqsDescryption": true,
     "@aws-cdk/aws-stepfunctions-tasks:enableEmitEventOnTaskStateChanged": true,
-    "@aws-cdk/core:enableStackNameDuplicates": true,
     "@aws-cdk/core:stackRelativeExports": true,
     "aws-cdk:enableDiffNoFail": true
   }
