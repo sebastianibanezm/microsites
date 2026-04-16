@@ -16,6 +16,7 @@
     "packages/lambdas/pipeline/asset-resolution/customer-quote",
     "packages/lambdas/pipeline/asset-resolution/case-studies",
     "packages/lambdas/pipeline/copy-generation",
+    "packages/lambdas/pipeline/build-trigger",
     "packages/shared",
     "packages/scripts"
   ],
