@@ -197,12 +197,17 @@ export class MicrositeAgentStack extends cdk.Stack {
       bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
-    const buildTriggerStubFn = new lambda.Function(this, 'BuildTriggerStub', {
+    const buildTriggerFn = new lambdaNodejs.NodejsFunction(this, 'BuildTrigger', {
       functionName: 'microsite-pipeline-build-trigger',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/build-trigger/src'),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/build-trigger/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(14),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
     const notifyStubFn = new lambda.Function(this, 'NotifyStub', {
@@ -239,6 +244,16 @@ export class MicrositeAgentStack extends cdk.Stack {
       resources: ['*'],
     }));
 
+    databaseStack.sessionsTable.grantReadWriteData(buildTriggerFn);
+    buildTriggerFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['secretsmanager:GetSecretValue'],
+      resources: [
+        'arn:aws:secretsmanager:*:*:secret:microsite/samsara-build-api*',
+        'arn:aws:secretsmanager:*:*:secret:microsite/airtable*',
+        'arn:aws:secretsmanager:*:*:secret:microsite/slack*',
+      ],
+    }));
+
     databaseStack.sessionsTable.grantReadWriteData(teamResolutionFn);
     databaseStack.sessionsTable.grantReadWriteData(heroImageFn);
     databaseStack.sessionsTable.grantReadWriteData(executiveQuoteFn);
@@ -265,7 +280,7 @@ export class MicrositeAgentStack extends cdk.Stack {
       logoCompositingLambda: logoCompositingFn,
       copyGenerationLambda: copyGenerationFn,
       imageSelectionLambda: imageSelectionFn,
-      buildTriggerLambda: buildTriggerStubFn,
+      buildTriggerLambda: buildTriggerFn,
       notifyLambda: notifyStubFn,
       errorNotifyLambda: errorNotifyStubFn,
       teamResolutionLambda: teamResolutionFn,
