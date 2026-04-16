@@ -6,4 +6,9 @@ module.exports = {
   moduleNameMapper: {
     '^@samsara-microsite/shared$': '<rootDir>/../../shared/src/index.ts',
   },
+  globals: {
+    'ts-jest': {
+      tsconfig: '<rootDir>/tsconfig.test.json',
+    },
+  },
 };
