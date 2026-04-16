@@ -1,0 +1,786 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`MicrositeAgentStack matches snapshot 1`] = `
+{
+  "Outputs": {
+    "JobQueueUrl": {
+      "Value": {
+        "Ref": "PipelineQueueJobQueue4E131471",
+      },
+    },
+    "SfnTriggerFunctionName": {
+      "Value": {
+        "Ref": "SfnTrigger7735F247",
+      },
+    },
+    "SlackWebhookApiMicrositeApiEndpoint04E4BD71": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "SlackWebhookApiMicrositeApi51606604",
+            },
+            ".execute-api.us-west-2.",
+            {
+              "Ref": "AWS::URLSuffix",
+            },
+            "/",
+            {
+              "Ref": "SlackWebhookApiMicrositeApiDeploymentStageprodE6AA98ED",
+            },
+            "/",
+          ],
+        ],
+      },
+    },
+    "SlackWebhookUrl": {
+      "Description": "Paste this URL into the Slack App Event Subscriptions settings",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "SlackWebhookApiMicrositeApi51606604",
+            },
+            ".execute-api.us-west-2.",
+            {
+              "Ref": "AWS::URLSuffix",
+            },
+            "/",
+            {
+              "Ref": "SlackWebhookApiMicrositeApiDeploymentStageprodE6AA98ED",
+            },
+            "/slack/events",
+          ],
+        ],
+      },
+    },
+    "StateMachineArn": {
+      "Value": {
+        "Ref": "PipelineStateMachinePipelineD2520D70",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "PipelineQueueDeadLetterQueueA9976F80": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "microsite-jobs-dlq.fifo",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "PipelineQueueJobQueue4E131471": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ContentBasedDeduplication": false,
+        "FifoQueue": true,
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "microsite-jobs.fifo",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "PipelineQueueDeadLetterQueueA9976F80",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 120,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "PipelineStateMachinePipelineD2520D70": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "PipelineStateMachinePipelineRoleDefaultPolicy98127FBE",
+        "PipelineStateMachinePipelineRole1FC658BB",
+      ],
+      "Properties": {
+        "DefinitionString": "{"StartAt":"InputCollection","States":{"InputCollection":{"Type":"Pass","Comment":"Phase 1 stub — replaced in Phase 4","Next":"ParallelIntelligence"},"ParallelIntelligence":{"Type":"Pass","Comment":"Phase 1 stub — 2a AccountPlanAnalysis + 2b WebResearch run in parallel","Next":"CompanyReport"},"CompanyReport":{"Type":"Pass","Comment":"Phase 1 stub — consolidates intelligence into company report","Next":"AssetResolution"},"AssetResolution":{"Type":"Pass","Comment":"Phase 1 stub — 6 parallel branches (team, hero, quotes, case studies, logo)","Next":"CopyGeneration"},"CopyGeneration":{"Type":"Pass","Comment":"Phase 1 stub — sequential 9-section copy generation","Next":"ImageSelection"},"ImageSelection":{"Type":"Pass","Comment":"Phase 1 stub — coordinated single-pass image picker","Next":"JSONAssembly"},"JSONAssembly":{"Type":"Pass","Comment":"Phase 1 stub — assemble payload, call build API, return staging URL","Next":"Done"},"Done":{"Type":"Pass","End":true}},"TimeoutSeconds":3600}",
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "PipelineStateMachineStateMachineLogs2A1CB526",
+                    "Arn",
+                  ],
+                },
+              },
+            },
+          ],
+          "IncludeExecutionData": true,
+          "Level": "ALL",
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "PipelineStateMachinePipelineRole1FC658BB",
+            "Arn",
+          ],
+        },
+        "StateMachineName": "microsite-agent-pipeline",
+        "StateMachineType": "STANDARD",
+        "TracingConfiguration": {
+          "Enabled": true,
+        },
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "PipelineStateMachinePipelineRole1FC658BB": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "PipelineStateMachinePipelineRoleDefaultPolicy98127FBE": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "PipelineStateMachinePipelineRoleDefaultPolicy98127FBE",
+        "Roles": [
+          {
+            "Ref": "PipelineStateMachinePipelineRole1FC658BB",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "PipelineStateMachineStateMachineLogs2A1CB526": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "LogGroupName": "/aws/states/microsite-agent-pipeline",
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "SfnTrigger7735F247": {
+      "DependsOn": [
+        "SfnTriggerServiceRoleDefaultPolicy3107A1DB",
+        "SfnTriggerServiceRole5D43D444",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-west-2",
+          "S3Key": "3e3eb0b5fbac096e5a89ba7e76ba03fe92b0291b703a5d7d30188c7a35ca99b0.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "SESSIONS_TABLE": {
+              "Fn::ImportValue": "TestDatabaseStack:ExportsOutputRefSessionsTable7C3020246E1CCFDD",
+            },
+            "STATE_MACHINE_ARN": {
+              "Ref": "PipelineStateMachinePipelineD2520D70",
+            },
+          },
+        },
+        "FunctionName": "microsite-sfn-trigger",
+        "Handler": "index.handler",
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "SfnTriggerServiceRole5D43D444",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs20.x",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "SfnTriggerServiceRole5D43D444": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SfnTriggerServiceRoleDefaultPolicy3107A1DB": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttSessionsTable7C302024Arn24FF8012",
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttSessionsTable7C302024Arn24FF8012",
+                },
+              ],
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "PipelineStateMachinePipelineD2520D70",
+              },
+            },
+            {
+              "Action": [
+                "sqs:ReceiveMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueUrl",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "PipelineQueueJobQueue4E131471",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SfnTriggerServiceRoleDefaultPolicy3107A1DB",
+        "Roles": [
+          {
+            "Ref": "SfnTriggerServiceRole5D43D444",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SfnTriggerSqsEventSourceTestMicrositeAgentStackPipelineQueueJobQueue2AE743F4380D3FE9": {
+      "Properties": {
+        "BatchSize": 1,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "PipelineQueueJobQueue4E131471",
+            "Arn",
+          ],
+        },
+        "FunctionName": {
+          "Ref": "SfnTrigger7735F247",
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures",
+        ],
+      },
+      "Type": "AWS::Lambda::EventSourceMapping",
+    },
+    "SlackWebhookApiMicrositeApi51606604": {
+      "Properties": {
+        "Description": "Slack event subscription endpoint for Samsara Microsite Agent",
+        "Name": "microsite-slack-webhook",
+      },
+      "Type": "AWS::ApiGateway::RestApi",
+    },
+    "SlackWebhookApiMicrositeApiAccountC9CCB201": {
+      "DeletionPolicy": "Retain",
+      "DependsOn": [
+        "SlackWebhookApiMicrositeApi51606604",
+      ],
+      "Properties": {
+        "CloudWatchRoleArn": {
+          "Fn::GetAtt": [
+            "SlackWebhookApiMicrositeApiCloudWatchRole7EF99035",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::ApiGateway::Account",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "SlackWebhookApiMicrositeApiCloudWatchRole7EF99035": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "apigateway.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "SlackWebhookApiMicrositeApiDeployment42D4489Cf5197a7089ef6c452299dccaa6396438": {
+      "DependsOn": [
+        "SlackWebhookApiMicrositeApislackeventsPOSTA5229FA8",
+        "SlackWebhookApiMicrositeApislackevents94008BB8",
+        "SlackWebhookApiMicrositeApislack14FE5DBC",
+      ],
+      "Metadata": {
+        "aws:cdk:do-not-refactor": true,
+      },
+      "Properties": {
+        "Description": "Slack event subscription endpoint for Samsara Microsite Agent",
+        "RestApiId": {
+          "Ref": "SlackWebhookApiMicrositeApi51606604",
+        },
+      },
+      "Type": "AWS::ApiGateway::Deployment",
+    },
+    "SlackWebhookApiMicrositeApiDeploymentStageprodE6AA98ED": {
+      "DependsOn": [
+        "SlackWebhookApiMicrositeApiAccountC9CCB201",
+      ],
+      "Properties": {
+        "DeploymentId": {
+          "Ref": "SlackWebhookApiMicrositeApiDeployment42D4489Cf5197a7089ef6c452299dccaa6396438",
+        },
+        "MethodSettings": [
+          {
+            "DataTraceEnabled": false,
+            "HttpMethod": "*",
+            "ResourcePath": "/*",
+            "ThrottlingBurstLimit": 50,
+            "ThrottlingRateLimit": 100,
+          },
+        ],
+        "RestApiId": {
+          "Ref": "SlackWebhookApiMicrositeApi51606604",
+        },
+        "StageName": "prod",
+      },
+      "Type": "AWS::ApiGateway::Stage",
+    },
+    "SlackWebhookApiMicrositeApislack14FE5DBC": {
+      "Properties": {
+        "ParentId": {
+          "Fn::GetAtt": [
+            "SlackWebhookApiMicrositeApi51606604",
+            "RootResourceId",
+          ],
+        },
+        "PathPart": "slack",
+        "RestApiId": {
+          "Ref": "SlackWebhookApiMicrositeApi51606604",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+    },
+    "SlackWebhookApiMicrositeApislackevents94008BB8": {
+      "Properties": {
+        "ParentId": {
+          "Ref": "SlackWebhookApiMicrositeApislack14FE5DBC",
+        },
+        "PathPart": "events",
+        "RestApiId": {
+          "Ref": "SlackWebhookApiMicrositeApi51606604",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+    },
+    "SlackWebhookApiMicrositeApislackeventsPOSTA5229FA8": {
+      "Properties": {
+        "AuthorizationType": "NONE",
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:us-west-2:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "SlackWebhookApiWebhookHandlerBECDC1F6",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "RequestParameters": {},
+        "ResourceId": {
+          "Ref": "SlackWebhookApiMicrositeApislackevents94008BB8",
+        },
+        "RestApiId": {
+          "Ref": "SlackWebhookApiMicrositeApi51606604",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+    },
+    "SlackWebhookApiMicrositeApislackeventsPOSTApiPermissionTestMicrositeAgentStackSlackWebhookApiMicrositeApiEFBA9A91POSTslackevents13BF3770": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SlackWebhookApiWebhookHandlerBECDC1F6",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:us-west-2:123456789012:",
+              {
+                "Ref": "SlackWebhookApiMicrositeApi51606604",
+              },
+              "/",
+              {
+                "Ref": "SlackWebhookApiMicrositeApiDeploymentStageprodE6AA98ED",
+              },
+              "/POST/slack/events",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "SlackWebhookApiMicrositeApislackeventsPOSTApiPermissionTestTestMicrositeAgentStackSlackWebhookApiMicrositeApiEFBA9A91POSTslackevents94D2C8B6": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SlackWebhookApiWebhookHandlerBECDC1F6",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:us-west-2:123456789012:",
+              {
+                "Ref": "SlackWebhookApiMicrositeApi51606604",
+              },
+              "/test-invoke-stage/POST/slack/events",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "SlackWebhookApiWebhookHandlerBECDC1F6": {
+      "DependsOn": [
+        "SlackWebhookApiWebhookHandlerServiceRoleDefaultPolicyED65DFD1",
+        "SlackWebhookApiWebhookHandlerServiceRoleEE43BE26",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-west-2",
+          "S3Key": "aa7049d940019b9102bb5745c0799d24f184c0df2020ac4af03bfa64c888474d.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "ALLOWLIST_TABLE": {
+              "Fn::ImportValue": "TestDatabaseStack:ExportsOutputRefAllowlistTableF1FC10E7B8F22203",
+            },
+            "JOB_QUEUE_URL": {
+              "Ref": "PipelineQueueJobQueue4E131471",
+            },
+            "SESSIONS_TABLE": {
+              "Fn::ImportValue": "TestDatabaseStack:ExportsOutputRefSessionsTable7C3020246E1CCFDD",
+            },
+            "SLACK_SECRET_ARN": {
+              "Fn::ImportValue": "TestDatabaseStack:ExportsOutputRefSlackSecretEA96F13FD4B38036",
+            },
+          },
+        },
+        "FunctionName": "microsite-webhook-handler",
+        "Handler": "index.handler",
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "SlackWebhookApiWebhookHandlerServiceRoleEE43BE26",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs20.x",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "SlackWebhookApiWebhookHandlerServiceRoleDefaultPolicyED65DFD1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "TestDatabaseStack:ExportsOutputRefSlackSecretEA96F13FD4B38036",
+              },
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "PipelineQueueJobQueue4E131471",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttSessionsTable7C302024Arn24FF8012",
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttSessionsTable7C302024Arn24FF8012",
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttAllowlistTableF1FC10E7Arn93243A78",
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "TestDatabaseStack:ExportsOutputFnGetAttAllowlistTableF1FC10E7Arn93243A78",
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SlackWebhookApiWebhookHandlerServiceRoleDefaultPolicyED65DFD1",
+        "Roles": [
+          {
+            "Ref": "SlackWebhookApiWebhookHandlerServiceRoleEE43BE26",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SlackWebhookApiWebhookHandlerServiceRoleEE43BE26": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
