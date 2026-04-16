@@ -1,5 +1,6 @@
 import { synthesizeReport } from './report-synthesizer';
 import type { AccountPlanSummary, SamsaraGPTResponse, CompanyReport } from '@samsara-microsite/shared';
+import { createLogger } from '@samsara-microsite/shared';
 
 interface PipelineEvent {
   pk: string;
@@ -13,7 +14,8 @@ interface PipelineEvent {
 }
 
 export async function handler(event: PipelineEvent): Promise<{ company_report: CompanyReport }> {
-  console.log('company-report: starting', { job_id: event.job_id });
+  const log = createLogger({ job_id: event.job_id, slack_user_id: '', phase: 'company_report' });
+  log.info('starting', { job_id: event.job_id });
 
   const report = await synthesizeReport(
     event.account_plan_summary,
@@ -24,7 +26,7 @@ export async function handler(event: PipelineEvent): Promise<{ company_report: C
 
   await sendSlackProgress(event.slack_channel_id, '✅ Company research complete');
 
-  console.log('company-report: complete', { job_id: event.job_id });
+  log.info('complete', { job_id: event.job_id });
   return { company_report: report };
 }
 

@@ -1,4 +1,4 @@
-import { getSession, updateSession, getSecret, sendDM } from '@samsara-microsite/shared';
+import { getSession, updateSession, getSecret, sendDM, createLogger } from '@samsara-microsite/shared';
 import type { Session } from '@samsara-microsite/shared';
 import { assemblePayload } from './payload-assembler';
 import { runBuildWithPolling } from './build-api-client';
@@ -12,6 +12,8 @@ interface BuildTriggerEvent {
 
 export const handler = async (event: BuildTriggerEvent): Promise<void> => {
   const { job_id, slack_user_id, slack_channel_id } = event;
+  const log = createLogger({ job_id, slack_user_id, phase: 'build_trigger' });
+  log.info('starting', { job_id });
   const startTime = Date.now();
 
   const session = await getSession(slack_user_id, job_id);
@@ -36,6 +38,7 @@ export const handler = async (event: BuildTriggerEvent): Promise<void> => {
     const minutes = Math.floor(elapsedSec / 60);
     const seconds = elapsedSec % 60;
 
+    log.info('build complete', { staging_url: result.staging_url });
     await sendDM(
       slack_channel_id,
       `🎉 Your microsite is ready!\n👉 ${result.staging_url}\n\nBuilt in ${minutes}m ${seconds}s · 9 sections · 0 manual steps required`
@@ -56,6 +59,7 @@ export const handler = async (event: BuildTriggerEvent): Promise<void> => {
     const isTimeout = errorMessage.includes('timed out after');
     const buildStatus = isTimeout ? 'timeout' : 'failed';
 
+    log.error('build error', { error: errorMessage, isTimeout });
     if (isTimeout) {
       await sendDM(slack_channel_id, `⏱️ Build is taking longer than expected. Check back later or start a new request if this persists.`);
     } else {

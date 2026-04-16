@@ -1,6 +1,7 @@
 import { extractPdfText } from './pdf-extractor';
 import { analyzePlan } from './plan-analyzer';
 import type { AccountPlanSummary } from '@samsara-microsite/shared';
+import { createLogger } from '@samsara-microsite/shared';
 
 interface PipelineEvent {
   pk: string;
@@ -13,16 +14,17 @@ interface PipelineEvent {
 }
 
 export async function handler(event: PipelineEvent): Promise<{ account_plan_summary: AccountPlanSummary }> {
-  console.log('account-plan-analysis: starting', { job_id: event.job_id });
+  const log = createLogger({ job_id: event.job_id, slack_user_id: '', phase: 'account_plan_analysis' });
+  log.info('starting', { job_id: event.job_id });
 
   const { text, warning } = await extractPdfText(event.s3_bucket, event.s3_pdf_key);
-  if (warning) console.warn('PDF extraction warning:', warning);
+  if (warning) log.warn('PDF extraction warning', { warning });
 
   const summary = await analyzePlan(text, event.account_name);
 
   await sendSlackProgress(event.slack_channel_id, '✅ Account plan analyzed');
 
-  console.log('account-plan-analysis: complete', { job_id: event.job_id });
+  log.info('complete', { job_id: event.job_id });
   return { account_plan_summary: summary };
 }
 

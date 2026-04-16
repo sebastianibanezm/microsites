@@ -1,6 +1,10 @@
 import { resolveTeam } from './team-resolver';
-import { AssetResolutionEvent } from '@samsara-microsite/shared';
+import { AssetResolutionEvent, createLogger } from '@samsara-microsite/shared';
 
 export const handler = async (event: AssetResolutionEvent & { taskToken: string }) => {
-  return resolveTeam(event);
+  const log = createLogger({ job_id: event.job_id, slack_user_id: event.slack_user_id, phase: 'team_resolution' });
+  log.info('starting');
+  const result = await resolveTeam(event);
+  log.info('complete');
+  return result;
 };

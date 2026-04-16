@@ -1,6 +1,7 @@
 import { searchTavily } from './tavily-client';
 import { querySamsaraGPT } from './samsaragpt-client';
 import type { TavilySearchResult, SamsaraGPTResponse } from '@samsara-microsite/shared';
+import { createLogger } from '@samsara-microsite/shared';
 
 interface PipelineEvent {
   pk: string;
@@ -15,7 +16,8 @@ export async function handler(event: PipelineEvent): Promise<{
   samsaragpt_response: SamsaraGPTResponse | null;
   samsaragpt_available: boolean;
 }> {
-  console.log('web-research: starting', { job_id: event.job_id });
+  const log = createLogger({ job_id: event.job_id, slack_user_id: '', phase: 'web_research' });
+  log.info('starting', { job_id: event.job_id });
 
   const tavilyKey = process.env.TAVILY_API_KEY!;
   const samsaraGPTToken = process.env.SAMSARAGPT_API_KEY!;
@@ -35,7 +37,7 @@ export async function handler(event: PipelineEvent): Promise<{
     await sendSlackProgress(event.slack_channel_id, '⚠️ SamsaraGPT unavailable — using public research only.');
   }
 
-  console.log('web-research: complete', { job_id: event.job_id, samsaragptAvailable });
+  log.info('complete', { job_id: event.job_id, samsaragptAvailable });
 
   return { web_research_summary: webResearchSummary, samsaragpt_response: samsaragptResponse, samsaragpt_available: samsaragptAvailable };
 }

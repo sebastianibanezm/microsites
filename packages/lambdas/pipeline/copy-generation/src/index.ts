@@ -1,8 +1,10 @@
-import { getSectionTemplates, getSession, updateSession, sendProgressUpdate, CompanyReport, GeneratedSection, CopyGenerationEvent } from '@samsara-microsite/shared';
+import { getSectionTemplates, getSession, updateSession, sendProgressUpdate, CompanyReport, GeneratedSection, CopyGenerationEvent, createLogger } from '@samsara-microsite/shared';
 import { generateSection, SECTION_MANIFEST } from './section-generator';
 
 export const handler = async (event: CopyGenerationEvent): Promise<void> => {
   const { job_id, slack_user_id, slack_channel_id } = event;
+  const log = createLogger({ job_id, slack_user_id, phase: 'copy_generation' });
+  log.info('starting', { job_id });
 
   const session = await getSession(slack_user_id, job_id);
   if (!session) throw new Error(`Session not found: USER#${slack_user_id} SESSION#${job_id}`);
@@ -38,4 +40,5 @@ export const handler = async (event: CopyGenerationEvent): Promise<void> => {
 
   await updateSession(slack_user_id, job_id, { generated_sections: generatedSections });
   await sendProgressUpdate(slack_channel_id, '✅', 'Copy generated for all 9 sections');
+  log.info('complete', { job_id, sectionCount: generatedSections.length });
 };
