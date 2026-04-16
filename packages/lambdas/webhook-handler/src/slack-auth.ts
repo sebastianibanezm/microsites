@@ -15,7 +15,8 @@ export async function verifySlackSignature(
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (Math.abs(now - parseInt(timestamp, 10)) > FIVE_MINUTES) {
+  const ts = parseInt(timestamp, 10);
+  if (isNaN(ts) || Math.abs(now - ts) > FIVE_MINUTES) {
     throw new Error('Slack request timestamp too old — possible replay attack');
   }
 

@@ -81,4 +81,13 @@ describe('verifySlackSignature', () => {
       )
     ).rejects.toThrow('Missing Slack signature headers');
   });
+
+  it('throws when timestamp is non-numeric', async () => {
+    await expect(
+      verifySlackSignature(
+        { 'x-slack-request-timestamp': 'not-a-number', 'x-slack-signature': 'v0=abc' },
+        'body'
+      )
+    ).rejects.toThrow('timestamp too old');
+  });
 });
