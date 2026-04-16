@@ -74,9 +74,15 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 
   if (name === 'ask_samsaragpt') {
-    const assistantId = args?.assistant_id as string;
-    const message = args?.message as string;
-    const reset = (args?.reset as boolean | undefined) ?? false;
+    if (typeof args?.assistant_id !== 'string' || typeof args?.message !== 'string') {
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ response: null, thread_id: null, error: 'Invalid arguments: assistant_id and message must be strings' }) }],
+        isError: true,
+      };
+    }
+    const assistantId = args.assistant_id;
+    const message = args.message;
+    const reset = typeof args.reset === 'boolean' ? args.reset : false;
 
     try {
       if (reset) setThread(DEFAULT_STATE_FILE, assistantId, undefined);
