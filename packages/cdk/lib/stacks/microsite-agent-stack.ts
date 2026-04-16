@@ -4,6 +4,11 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as lambdaEventSources from 'aws-cdk-lib/aws-lambda-event-sources';
+import * as logs from 'aws-cdk-lib/aws-logs';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cloudwatchActions from 'aws-cdk-lib/aws-cloudwatch-actions';
+import * as sns from 'aws-cdk-lib/aws-sns';
+import * as snsSubscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Construct } from 'constructs';
 import { DatabaseStack } from './database-stack';
 import { SlackWebhookApi } from '../constructs/slack-webhook-api';
@@ -316,6 +321,54 @@ export class MicrositeAgentStack extends cdk.Stack {
         reportBatchItemFailures: true,
       }),
     );
+
+    // CloudWatch log groups with 30-day retention for all pipeline Lambdas
+    const pipelineLambdas: Array<[string, lambda.IFunction]> = [
+      ['AccountPlanAnalysis', accountPlanAnalysisFn],
+      ['WebResearch', webResearchFn],
+      ['CompanyReport', companyReportFn],
+      ['HeroImage', heroImageFn],
+      ['ExecutiveQuote', executiveQuoteFn],
+      ['CustomerQuote', customerQuoteFn],
+      ['CaseStudies', caseStudiesFn],
+      ['LogoCompositing', logoCompositingFn],
+      ['CopyGeneration', copyGenerationFn],
+      ['ImageSelection', imageSelectionFn],
+      ['BuildTrigger', buildTriggerFn],
+      ['SfnTrigger', sfnTrigger],
+    ];
+
+    for (const [name, fn] of pipelineLambdas) {
+      new logs.LogGroup(this, `${name}LogGroup`, {
+        logGroupName: `/aws/lambda/${fn.functionName}`,
+        retention: logs.RetentionDays.ONE_MONTH,
+        removalPolicy: cdk.RemovalPolicy.RETAIN,
+      });
+    }
+
+    // SNS topic for growth team alerts
+    const alertsTopic = new sns.Topic(this, 'GrowthAlertsTopic', {
+      topicName: 'microsite-growth-alerts',
+      displayName: 'Microsite Growth Alerts',
+    });
+    alertsTopic.addSubscription(
+      new snsSubscriptions.EmailSubscription('sebastian.ibanez@samsara.com'),
+    );
+
+    // DLQ alarm — triggers when any message lands in the dead-letter queue
+    const dlqAlarm = new cloudwatch.Alarm(this, 'PipelineDLQAlarm', {
+      alarmName: 'microsite-pipeline-dlq-messages',
+      alarmDescription: 'Messages appeared in the pipeline dead-letter queue',
+      metric: pipelineQueue.deadLetterQueue.metricNumberOfMessagesSent({
+        period: cdk.Duration.minutes(5),
+        statistic: 'Sum',
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    });
+    dlqAlarm.addAlarmAction(new cloudwatchActions.SnsAction(alertsTopic));
 
     new cdk.CfnOutput(this, 'SfnTriggerFunctionName', {
       value: sfnTrigger.functionName,

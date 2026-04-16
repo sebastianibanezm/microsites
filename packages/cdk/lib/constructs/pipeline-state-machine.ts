@@ -47,7 +47,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.accountPlanAnalysisLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'account_plan_analysis', 'input.$': '$' }),
       resultPath: '$.account_plan_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorAccountPlan', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -57,7 +61,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.webResearchLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'web_research_and_samsaragpt', 'input.$': '$' }),
       resultPath: '$.web_research_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorWebResearch', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -77,7 +85,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.companyReportLambda,
       payload: sfn.TaskInput.fromObject({ phase: 'company_report', 'input.$': '$' }),
       resultPath: '$.company_report',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCompanyReport', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -108,7 +120,11 @@ export class PipelineStateMachine extends Construct {
         'slack_channel_id.$': '$.slack_channel_id',
       }),
       resultPath: '$.hero_image_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorHeroImage', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -122,7 +138,11 @@ export class PipelineStateMachine extends Construct {
         'slack_channel_id.$': '$.slack_channel_id',
       }),
       resultPath: '$.exec_quote_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorExecQuote', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -136,7 +156,11 @@ export class PipelineStateMachine extends Construct {
         'slack_channel_id.$': '$.slack_channel_id',
       }),
       resultPath: '$.customer_quote_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCustomerQuote', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -150,7 +174,11 @@ export class PipelineStateMachine extends Construct {
         'slack_channel_id.$': '$.slack_channel_id',
       }),
       resultPath: '$.case_studies_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCaseStudies', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -164,7 +192,11 @@ export class PipelineStateMachine extends Construct {
         'slack_channel_id.$': '$.slack_channel_id',
       }),
       resultPath: '$.logo_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorLogoCompositing', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -188,7 +220,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.copyGenerationLambda,
       payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
       resultPath: '$.copy_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCopyGeneration', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -198,7 +234,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.imageSelectionLambda,
       payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
       resultPath: '$.image_selection_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorImageSelection', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
@@ -208,7 +248,11 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.buildTriggerLambda,
       payload: sfn.TaskInput.fromObject({ 'input.$': '$' }),
       resultPath: '$.build_result',
-      retryOnServiceExceptions: true,
+    }).addRetry({
+      errors: ['Lambda.ServiceException', 'Lambda.AWSLambdaException', 'Lambda.SdkClientException', 'Lambda.TooManyRequestsException'],
+      interval: cdk.Duration.seconds(2),
+      maxAttempts: 3,
+      backoffRate: 2,
     }).addCatch(makeErrorHandler(this, 'HandleErrorJSONAssembly', props.errorNotifyLambda), {
       errors: ['States.ALL'],
       resultPath: '$.error',
