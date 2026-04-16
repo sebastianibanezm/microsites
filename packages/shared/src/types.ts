@@ -65,3 +65,76 @@ export interface ImageUsage {
   pk: string;              // IMAGE#<airtable_record_id>
   usage_count: number;
 }
+
+// ─── Airtable record shapes ───────────────────────────────────────────────
+
+export interface AirtableImageRecord {
+  id: string;
+  name: string;
+  description: string;
+  in_depth_description: string;
+  contentful_id: string;
+  batch: string;
+  specificity: number;
+  tags: string[];
+}
+
+export interface AirtableQuoteRecord {
+  id: string;
+  quote_text: string;
+  company: string;
+  industry: string;
+  segment: string;
+  country: string;
+  contentful_id: string;
+}
+
+export interface AirtableCaseStudyRecord {
+  id: string;
+  company: string;
+  metric_title: string;
+  metric_value: string;
+  url: string;
+  contentful_id_image: string;
+  contentful_id_logo: string;
+  contentful_id_logo_hover: string;
+  industry: string;
+  segment: string;
+}
+
+export interface AirtableHeroImageRecord {
+  id: string;
+  industry: string;
+  language: string;
+  contentful_id: string;
+}
+
+export interface AirtableExecutiveQuoteRecord {
+  id: string;
+  name: string;
+  title: string;
+  theme: string;
+  quote_text: string;
+}
+
+export interface AirtableSectionTemplateRecord {
+  id: string;
+  section_name: string;
+  order: number;
+  copy_instructions: string;
+  writing_guidelines: string;
+  json_schema: object;
+  modular_row_id_staging: string;
+  modular_row_id_production: string;
+}
+
+export interface AirtableRequestRecord {
+  id: string;
+  account_name: string;
+  requester_slack_id: string;
+  status: 'building' | 'complete' | 'failed';
+  staging_url?: string;
+  created_at: string;
+  completed_at?: string;
+  job_id: string;
+}
