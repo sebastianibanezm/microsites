@@ -183,7 +183,7 @@ describe('getExecutiveQuotes', () => {
 });
 
 describe('getSectionTemplates', () => {
-  it('parses json_schema from string to object', async () => {
+  it('returns json_schema as raw string and maps airtable_record_id', async () => {
     setupEachPage([
       {
         id: 'st1',
@@ -202,12 +202,14 @@ describe('getSectionTemplates', () => {
     const result = await getSectionTemplates();
 
     expect(result).toHaveLength(1);
-    expect(result[0].json_schema).toEqual({ type: 'object', properties: {} });
+    expect(result[0].airtable_record_id).toBe('st1');
+    expect(result[0].json_schema).toBe('{"type":"object","properties":{}}');
     expect(result[0].section_name).toBe('Hero');
-    expect(result[0].order).toBe(1);
+    expect(result[0].modular_row_id_staging).toBe('row_stg1');
+    expect(result[0].modular_row_id_production).toBe('row_prod1');
   });
 
-  it('throws on invalid JSON in json_schema', async () => {
+  it('keeps invalid JSON in json_schema as-is without throwing', async () => {
     setupEachPage([
       {
         id: 'st2',
@@ -223,7 +225,8 @@ describe('getSectionTemplates', () => {
       },
     ]);
 
-    await expect(getSectionTemplates()).rejects.toThrow();
+    const result = await getSectionTemplates();
+    expect(result[0].json_schema).toBe('not-valid-json');
   });
 });
 

@@ -156,12 +156,18 @@ export class MicrositeAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(30),
     });
 
-    const copyGenerationStubFn = new lambda.Function(this, 'CopyGenerationStub', {
+    const copyGenerationFn = new lambdaNodejs.NodejsFunction(this, 'CopyGenerationFn', {
       functionName: 'microsite-pipeline-copy-generation',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/copy-generation/src'),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/copy-generation/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(15),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
     const imageSelectionFn = new lambdaNodejs.NodejsFunction(this, 'ImageSelection', {
@@ -227,6 +233,7 @@ export class MicrositeAgentStack extends cdk.Stack {
     databaseStack.sessionsTable.grantReadWriteData(customerQuoteFn);
     databaseStack.sessionsTable.grantReadWriteData(caseStudiesFn);
     databaseStack.sessionsTable.grantReadWriteData(imageSelectionFn);
+    databaseStack.sessionsTable.grantReadWriteData(copyGenerationFn);
 
     const { stateMachine } = new PipelineStateMachine(this, 'Pipeline', {
       accountPlanAnalysisLambda: accountPlanAnalysisFn,
@@ -237,7 +244,7 @@ export class MicrositeAgentStack extends cdk.Stack {
       customerQuoteLambda: customerQuoteFn,
       caseStudiesLambda: caseStudiesFn,
       logoCompositingLambda: logoCompositingStubFn,
-      copyGenerationLambda: copyGenerationStubFn,
+      copyGenerationLambda: copyGenerationFn,
       imageSelectionLambda: imageSelectionFn,
       buildTriggerLambda: buildTriggerStubFn,
       notifyLambda: notifyStubFn,

@@ -1,0 +1,17 @@
+{
+  "name": "@samsara-microsite/lambda-copy-generation",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "test": "jest" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.3",
+    "@samsara-microsite/shared": "*"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^20.0.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.9",
+    "typescript": "^5.4.0"
+  }
+}

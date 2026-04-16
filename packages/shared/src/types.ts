@@ -36,6 +36,7 @@ export interface Session {
   customer_quote_contentful_id?: string;
   case_studies?: CaseStudy[];
   section_images?: SectionImages;
+  generated_sections?: GeneratedSection[];
   // Phase 7: copy generation outputs
   features_copy?: string;
   change_mgmt_copy?: string;
@@ -261,4 +262,28 @@ export interface SectionImages {
   features: string[];       // 4 contentful_ids
   change_mgmt: string[];    // 4 contentful_ids
   ops_efficiency: string[]; // 4 contentful_ids
+}
+
+export interface SectionTemplate {
+  airtable_record_id: string;
+  section_name: string;
+  copy_instructions: string;
+  writing_guidelines: string;
+  json_schema: string;           // raw JSON string — parsed at runtime by json-formatter
+  modular_row_id_staging: string;
+  modular_row_id_production: string;
+}
+
+export interface GeneratedSection {
+  order: number;
+  name: string;
+  section: string;
+  modular_row_id: string;
+  content: Record<string, unknown>;
+}
+
+export interface CopyGenerationEvent {
+  job_id: string;
+  slack_user_id: string;
+  slack_channel_id: string;
 }

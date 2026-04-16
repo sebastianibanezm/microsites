@@ -54,11 +54,10 @@ const SKIP = !process.env.AIRTABLE_API_TOKEN || !process.env.AIRTABLE_BASE_ID;
     expect(records.every(r => r.quote_text !== '')).toBe(true);
   }, 10000);
 
-  it('getSectionTemplates returns 9 records sorted by order, json_schema is parsed object', async () => {
+  it('getSectionTemplates returns 9 records sorted by order, json_schema is raw string', async () => {
     const records = await getSectionTemplates();
     expect(records).toHaveLength(9);
-    expect(records[0].order).toBe(1);
-    expect(records[8].order).toBe(9);
-    expect(typeof records[0].json_schema).toBe('object');
+    expect(typeof records[0].airtable_record_id).toBe('string');
+    expect(typeof records[0].json_schema).toBe('string');
   }, 10000);
 });

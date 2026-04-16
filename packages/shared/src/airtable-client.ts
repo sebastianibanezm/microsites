@@ -8,6 +8,7 @@ import {
   CustomerQuote,
   CaseStudy,
   ImageBankRecord,
+  SectionTemplate,
 } from './types';
 import { getSecret } from './secrets';
 
@@ -126,25 +127,20 @@ export async function getExecutiveQuotes(): Promise<ExecutiveQuote[]> {
   }));
 }
 
-export async function getSectionTemplates(): Promise<AirtableSectionTemplateRecord[]> {
+export async function getSectionTemplates(): Promise<SectionTemplate[]> {
   const base = await getClient();
   const records = await fetchAll(base, 'section_templates', {
     sort: [{ field: 'order', direction: 'asc' }],
   });
-  return records.map((r) => {
-    const rawSchema = String(r.fields['json_schema'] ?? '{}');
-    const parsedSchema = JSON.parse(rawSchema);
-    return {
-      id: r.id,
-      section_name: String(r.fields['section_name'] ?? ''),
-      order: Number(r.fields['order'] ?? 0),
-      copy_instructions: String(r.fields['copy_instructions'] ?? ''),
-      writing_guidelines: String(r.fields['writing_guidelines'] ?? ''),
-      json_schema: parsedSchema,
-      modular_row_id_staging: String(r.fields['modular_row_id_staging'] ?? ''),
-      modular_row_id_production: String(r.fields['modular_row_id_production'] ?? ''),
-    };
-  });
+  return records.map((r) => ({
+    airtable_record_id: r.id,
+    section_name: String(r.fields['section_name'] ?? ''),
+    copy_instructions: String(r.fields['copy_instructions'] ?? ''),
+    writing_guidelines: String(r.fields['writing_guidelines'] ?? ''),
+    json_schema: String(r.fields['json_schema'] ?? '{}'),
+    modular_row_id_staging: String(r.fields['modular_row_id_staging'] ?? ''),
+    modular_row_id_production: String(r.fields['modular_row_id_production'] ?? ''),
+  }));
 }
 
 export async function createRequest(
