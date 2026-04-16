@@ -148,12 +148,24 @@ export class MicrositeAgentStack extends cdk.Stack {
       bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
-    const logoCompositingStubFn = new lambda.Function(this, 'LogoCompositingStub', {
+    const logoCompositingFn = new lambdaNodejs.NodejsFunction(this, 'LogoCompositing', {
       functionName: 'microsite-pipeline-logo-compositing',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromInline(`exports.handler = async (e) => ({ status: 'ok' })`),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/logo-compositing/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.seconds(60),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        S3_BUCKET: databaseStack.uploadsBucket.bucketName,
+        CONTENTFUL_SECRET_ID: 'microsite/contentful',
+        FIGMA_DIMENSIONS_CONFIRMED: 'false',
+      },
+      bundling: {
+        externalModules: ['@aws-sdk/*', 'sharp'],
+        minify: false,
+        sourceMap: true,
+      },
     });
 
     const copyGenerationFn = new lambdaNodejs.NodejsFunction(this, 'CopyGenerationFn', {
@@ -234,6 +246,13 @@ export class MicrositeAgentStack extends cdk.Stack {
     databaseStack.sessionsTable.grantReadWriteData(caseStudiesFn);
     databaseStack.sessionsTable.grantReadWriteData(imageSelectionFn);
     databaseStack.sessionsTable.grantReadWriteData(copyGenerationFn);
+    databaseStack.sessionsTable.grantReadWriteData(logoCompositingFn);
+    databaseStack.uploadsBucket.grantRead(logoCompositingFn);
+    databaseStack.slackSecret.grantRead(logoCompositingFn);
+    logoCompositingFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['secretsmanager:GetSecretValue'],
+      resources: ['arn:aws:secretsmanager:*:*:secret:microsite/contentful*'],
+    }));
 
     const { stateMachine } = new PipelineStateMachine(this, 'Pipeline', {
       accountPlanAnalysisLambda: accountPlanAnalysisFn,
@@ -243,7 +262,7 @@ export class MicrositeAgentStack extends cdk.Stack {
       executiveQuoteLambda: executiveQuoteFn,
       customerQuoteLambda: customerQuoteFn,
       caseStudiesLambda: caseStudiesFn,
-      logoCompositingLambda: logoCompositingStubFn,
+      logoCompositingLambda: logoCompositingFn,
       copyGenerationLambda: copyGenerationFn,
       imageSelectionLambda: imageSelectionFn,
       buildTriggerLambda: buildTriggerStubFn,
