@@ -8,7 +8,11 @@ export interface PipelineStateMachineProps {
   accountPlanAnalysisLambda: lambda.IFunction;
   webResearchLambda: lambda.IFunction;
   companyReportLambda: lambda.IFunction;
-  assetResolutionLambda: lambda.IFunction;
+  heroImageLambda: lambda.IFunction;
+  executiveQuoteLambda: lambda.IFunction;
+  customerQuoteLambda: lambda.IFunction;
+  caseStudiesLambda: lambda.IFunction;
+  logoCompositingLambda: lambda.IFunction;
   copyGenerationLambda: lambda.IFunction;
   imageSelectionLambda: lambda.IFunction;
   buildTriggerLambda: lambda.IFunction;
@@ -84,8 +88,10 @@ export class PipelineStateMachine extends Construct {
       lambdaFunction: props.teamResolutionLambda,
       integrationPattern: sfn.IntegrationPattern.WAIT_FOR_TASK_TOKEN,
       payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
         taskToken: sfn.JsonPath.taskToken,
-        'input.$': '$',
       }),
       heartbeat: cdk.Duration.seconds(600),
       resultPath: '$.team_result',
@@ -95,8 +101,12 @@ export class PipelineStateMachine extends Construct {
     });
 
     const heroImage = new tasks.LambdaInvoke(this, 'HeroImage', {
-      lambdaFunction: props.assetResolutionLambda,
-      payload: sfn.TaskInput.fromObject({ phase: 'hero_image', 'input.$': '$' }),
+      lambdaFunction: props.heroImageLambda,
+      payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
+      }),
       resultPath: '$.hero_image_result',
       retryOnServiceExceptions: true,
     }).addCatch(makeErrorHandler(this, 'HandleErrorHeroImage', props.errorNotifyLambda), {
@@ -105,8 +115,12 @@ export class PipelineStateMachine extends Construct {
     });
 
     const execQuote = new tasks.LambdaInvoke(this, 'ExecQuote', {
-      lambdaFunction: props.assetResolutionLambda,
-      payload: sfn.TaskInput.fromObject({ phase: 'exec_quote', 'input.$': '$' }),
+      lambdaFunction: props.executiveQuoteLambda,
+      payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
+      }),
       resultPath: '$.exec_quote_result',
       retryOnServiceExceptions: true,
     }).addCatch(makeErrorHandler(this, 'HandleErrorExecQuote', props.errorNotifyLambda), {
@@ -115,8 +129,12 @@ export class PipelineStateMachine extends Construct {
     });
 
     const customerQuote = new tasks.LambdaInvoke(this, 'CustomerQuote', {
-      lambdaFunction: props.assetResolutionLambda,
-      payload: sfn.TaskInput.fromObject({ phase: 'customer_quote', 'input.$': '$' }),
+      lambdaFunction: props.customerQuoteLambda,
+      payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
+      }),
       resultPath: '$.customer_quote_result',
       retryOnServiceExceptions: true,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCustomerQuote', props.errorNotifyLambda), {
@@ -125,8 +143,12 @@ export class PipelineStateMachine extends Construct {
     });
 
     const caseStudies = new tasks.LambdaInvoke(this, 'CaseStudies', {
-      lambdaFunction: props.assetResolutionLambda,
-      payload: sfn.TaskInput.fromObject({ phase: 'case_studies', 'input.$': '$' }),
+      lambdaFunction: props.caseStudiesLambda,
+      payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
+      }),
       resultPath: '$.case_studies_result',
       retryOnServiceExceptions: true,
     }).addCatch(makeErrorHandler(this, 'HandleErrorCaseStudies', props.errorNotifyLambda), {
@@ -135,8 +157,12 @@ export class PipelineStateMachine extends Construct {
     });
 
     const logoCompositing = new tasks.LambdaInvoke(this, 'LogoCompositing', {
-      lambdaFunction: props.assetResolutionLambda,
-      payload: sfn.TaskInput.fromObject({ phase: 'logo_compositing', 'input.$': '$' }),
+      lambdaFunction: props.logoCompositingLambda,
+      payload: sfn.TaskInput.fromObject({
+        'job_id.$': '$.job_id',
+        'slack_user_id.$': '$.slack_user_id',
+        'slack_channel_id.$': '$.slack_channel_id',
+      }),
       resultPath: '$.logo_result',
       retryOnServiceExceptions: true,
     }).addCatch(makeErrorHandler(this, 'HandleErrorLogoCompositing', props.errorNotifyLambda), {

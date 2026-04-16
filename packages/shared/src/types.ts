@@ -25,6 +25,21 @@ export interface Session {
   task_token?: string;     // stored for waitForTaskToken resume
   build_job_id?: string;
   ttl: number;             // Unix epoch seconds, now + 86400
+  // Phase 5: intelligence pipeline outputs
+  company_report?: CompanyReport;
+  // Phase 6: asset resolution outputs
+  team?: Array<{ name: string; title: string; email: string; is_initiator?: boolean }>;
+  exec_sponsor?: { name: string; title: string };
+  hero_image_contentful_id?: string;
+  exec_quote_text?: string;
+  exec_quote_rationale?: string;
+  customer_quote_contentful_id?: string;
+  case_studies?: CaseStudy[];
+  section_images?: SectionImages;
+  // Phase 7: copy generation outputs
+  features_copy?: string;
+  change_mgmt_copy?: string;
+  ops_efficiency_copy?: string;
 }
 
 // Slack event types
@@ -189,4 +204,61 @@ export interface TavilySearchResult {
 
 export interface TavilySearchResponse {
   results: TavilySearchResult[];
+}
+
+export interface HeroImage {
+  industry: string;
+  language: string;
+  contentful_id: string;
+}
+
+export interface ExecutiveQuote {
+  name: string;
+  theme: string;
+  quote_text: string;
+}
+
+export interface CustomerQuote {
+  airtable_record_id: string;
+  quote_text: string;
+  company: string;
+  industry: string;
+  segment: string;
+  country: string;
+  contentful_id: string;
+}
+
+export interface CaseStudy {
+  airtable_record_id: string;
+  company: string;
+  metric_title: string;
+  metric_value: string;
+  url: string;
+  contentful_id_image: string;
+  contentful_id_logo: string;
+  contentful_id_logo_hover: string;
+}
+
+export interface ImageBankRecord {
+  airtable_record_id: string;
+  name: string;
+  description: string;
+  in_depth_description: string;
+  contentful_id: string;
+  batch?: string;
+  specificity?: number;
+}
+
+export interface AssetResolutionEvent {
+  job_id: string;
+  slack_user_id: string;
+  slack_channel_id: string;
+  taskToken?: string;
+}
+
+// 3 groups × 4 slots = 12 images total
+export interface SectionImages {
+  features: string[];       // 4 contentful_ids
+  change_mgmt: string[];    // 4 contentful_ids
+  ops_efficiency: string[]; // 4 contentful_ids
 }

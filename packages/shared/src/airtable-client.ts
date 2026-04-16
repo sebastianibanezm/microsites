@@ -1,13 +1,13 @@
 import Airtable, { FieldSet, Base } from 'airtable';
 import AirtableRecord from 'airtable/lib/record';
 import {
-  AirtableImageRecord,
-  AirtableQuoteRecord,
-  AirtableCaseStudyRecord,
-  AirtableHeroImageRecord,
-  AirtableExecutiveQuoteRecord,
   AirtableSectionTemplateRecord,
   AirtableRequestRecord,
+  HeroImage,
+  ExecutiveQuote,
+  CustomerQuote,
+  CaseStudy,
+  ImageBankRecord,
 } from './types';
 import { getSecret } from './secrets';
 
@@ -43,7 +43,7 @@ function fetchAll(
   });
 }
 
-export async function getImageBank(): Promise<AirtableImageRecord[]> {
+export async function getImageBank(): Promise<ImageBankRecord[]> {
   const base = await getClient();
   const records = await fetchAll(base, 'image_bank', {
     sort: [{ field: 'specificity', direction: 'desc' }],
@@ -51,24 +51,23 @@ export async function getImageBank(): Promise<AirtableImageRecord[]> {
   return records
     .filter((r) => !!r.fields['contentful_id'])
     .map((r) => ({
-      id: r.id,
+      airtable_record_id: r.id,
       name: String(r.fields['name'] ?? ''),
       description: String(r.fields['description'] ?? ''),
       in_depth_description: String(r.fields['in_depth_description'] ?? ''),
       contentful_id: String(r.fields['contentful_id']),
-      batch: String(r.fields['batch'] ?? ''),
-      specificity: Number(r.fields['specificity'] ?? 0),
-      tags: (r.fields['tags'] as string[]) ?? [],
+      batch: String(r.fields['batch'] ?? '') || undefined,
+      specificity: r.fields['specificity'] != null ? Number(r.fields['specificity']) : undefined,
     }));
 }
 
-export async function getQuotes(): Promise<AirtableQuoteRecord[]> {
+export async function getQuotes(): Promise<CustomerQuote[]> {
   const base = await getClient();
   const records = await fetchAll(base, 'quotes');
   return records
     .filter((r) => !!r.fields['contentful_id'])
     .map((r) => ({
-      id: r.id,
+      airtable_record_id: r.id,
       quote_text: String(r.fields['quote_text'] ?? ''),
       company: String(r.fields['company'] ?? ''),
       industry: String(r.fields['industry'] ?? ''),
@@ -78,7 +77,7 @@ export async function getQuotes(): Promise<AirtableQuoteRecord[]> {
     }));
 }
 
-export async function getCaseStudies(): Promise<AirtableCaseStudyRecord[]> {
+export async function getCaseStudies(): Promise<CaseStudy[]> {
   const base = await getClient();
   const records = await fetchAll(base, 'case_studies');
   return records
@@ -89,7 +88,7 @@ export async function getCaseStudies(): Promise<AirtableCaseStudyRecord[]> {
         !!r.fields['contentful_id_logo_hover']
     )
     .map((r) => ({
-      id: r.id,
+      airtable_record_id: r.id,
       company: String(r.fields['company'] ?? ''),
       metric_title: String(r.fields['metric_title'] ?? ''),
       metric_value: String(r.fields['metric_value'] ?? ''),
@@ -97,15 +96,13 @@ export async function getCaseStudies(): Promise<AirtableCaseStudyRecord[]> {
       contentful_id_image: String(r.fields['contentful_id_image']),
       contentful_id_logo: String(r.fields['contentful_id_logo']),
       contentful_id_logo_hover: String(r.fields['contentful_id_logo_hover']),
-      industry: String(r.fields['industry'] ?? ''),
-      segment: String(r.fields['segment'] ?? ''),
     }));
 }
 
 export async function getHeroImage(
   industry: string,
   language: string
-): Promise<AirtableHeroImageRecord | null> {
+): Promise<HeroImage | null> {
   const base = await getClient();
   const records = await fetchAll(base, 'hero_images', {
     filterByFormula: `AND({industry}="${industry}", {language}="${language}")`,
@@ -113,20 +110,17 @@ export async function getHeroImage(
   if (records.length === 0) return null;
   const r = records[0];
   return {
-    id: r.id,
     industry: String(r.fields['industry'] ?? ''),
     language: String(r.fields['language'] ?? ''),
     contentful_id: String(r.fields['contentful_id'] ?? ''),
   };
 }
 
-export async function getExecutiveQuotes(): Promise<AirtableExecutiveQuoteRecord[]> {
+export async function getExecutiveQuotes(): Promise<ExecutiveQuote[]> {
   const base = await getClient();
   const records = await fetchAll(base, 'executive_quotes');
   return records.map((r) => ({
-    id: r.id,
     name: String(r.fields['name'] ?? ''),
-    title: String(r.fields['title'] ?? ''),
     theme: String(r.fields['theme'] ?? ''),
     quote_text: String(r.fields['quote_text'] ?? ''),
   }));

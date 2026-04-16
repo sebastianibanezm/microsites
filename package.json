@@ -9,10 +9,12 @@
     "packages/lambdas/sfn-trigger",
     "packages/lambdas/pipeline/collect-inputs",
     "packages/lambdas/pipeline/intelligence/account-plan-analysis",
+    "packages/lambdas/pipeline/image-selection",
     "packages/lambdas/pipeline/asset-resolution/team-resolution",
     "packages/lambdas/pipeline/asset-resolution/hero-image",
     "packages/lambdas/pipeline/asset-resolution/executive-quote",
     "packages/lambdas/pipeline/asset-resolution/customer-quote",
+    "packages/lambdas/pipeline/asset-resolution/case-studies",
     "packages/shared",
     "packages/scripts"
   ],

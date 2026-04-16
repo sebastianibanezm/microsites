@@ -93,11 +93,66 @@ export class MicrositeAgentStack extends cdk.Stack {
     databaseStack.sessionsTable.grantReadWriteData(webResearchFn);
     databaseStack.sessionsTable.grantReadWriteData(companyReportFn);
 
-    const assetResolutionStubFn = new lambda.Function(this, 'AssetResolutionStub', {
-      functionName: 'microsite-pipeline-asset-resolution',
+    const heroImageFn = new lambdaNodejs.NodejsFunction(this, 'HeroImage', {
+      functionName: 'microsite-pipeline-hero-image',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/hero-image/src/index.ts'),
+      handler: 'handler',
+      memorySize: 256,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
+    });
+
+    const executiveQuoteFn = new lambdaNodejs.NodejsFunction(this, 'ExecutiveQuote', {
+      functionName: 'microsite-pipeline-executive-quote',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/executive-quote/src/index.ts'),
+      handler: 'handler',
+      memorySize: 256,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
+    });
+
+    const customerQuoteFn = new lambdaNodejs.NodejsFunction(this, 'CustomerQuote', {
+      functionName: 'microsite-pipeline-customer-quote',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/customer-quote/src/index.ts'),
+      handler: 'handler',
+      memorySize: 256,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
+    });
+
+    const caseStudiesFn = new lambdaNodejs.NodejsFunction(this, 'CaseStudies', {
+      functionName: 'microsite-pipeline-case-studies',
+      runtime: lambda.Runtime.NODEJS_20_X,
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/case-studies/src/index.ts'),
+      handler: 'handler',
+      memorySize: 256,
+      timeout: cdk.Duration.minutes(5),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
+    });
+
+    const logoCompositingStubFn = new lambda.Function(this, 'LogoCompositingStub', {
+      functionName: 'microsite-pipeline-logo-compositing',
       runtime: lambda.Runtime.NODEJS_20_X,
       handler: 'index.handler',
-      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/asset-resolution/src'),
+      code: lambda.Code.fromInline(`exports.handler = async (e) => ({ status: 'ok' })`),
       timeout: cdk.Duration.seconds(30),
     });
 
@@ -109,12 +164,19 @@ export class MicrositeAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(30),
     });
 
-    const imageSelectionStubFn = new lambda.Function(this, 'ImageSelectionStub', {
+    const imageSelectionFn = new lambdaNodejs.NodejsFunction(this, 'ImageSelection', {
       functionName: 'microsite-pipeline-image-selection',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset('../../packages/lambdas/pipeline/stubs/image-selection/src'),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/image-selection/src/index.ts'),
+      handler: 'handler',
+      memorySize: 512,
+      timeout: cdk.Duration.minutes(10),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+        IMAGE_USAGE_TABLE: 'microsite-image-usage',
+        ANTHROPIC_API_KEY: 'placeholder',
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
     const buildTriggerStubFn = new lambda.Function(this, 'BuildTriggerStub', {
@@ -141,39 +203,46 @@ export class MicrositeAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(10),
     });
 
-    const teamResolutionStubFn = new lambda.Function(this, 'TeamResolutionStub', {
+    const teamResolutionFn = new lambdaNodejs.NodejsFunction(this, 'TeamResolution', {
       functionName: 'microsite-pipeline-team-resolution',
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromInline(`
-    const { SFNClient, SendTaskSuccessCommand } = require('@aws-sdk/client-sfn');
-    const sfn = new SFNClient({});
-    exports.handler = async (event) => {
-      await sfn.send(new SendTaskSuccessCommand({
-        taskToken: event.taskToken,
-        output: JSON.stringify({ status: 'ok', team: [] }),
-      }));
-    };
-  `),
-      timeout: cdk.Duration.seconds(30),
+      entry: path.join(__dirname, '../../../lambdas/pipeline/asset-resolution/team-resolution/src/index.ts'),
+      handler: 'handler',
+      memorySize: 256,
+      timeout: cdk.Duration.minutes(10),
+      environment: {
+        SESSIONS_TABLE: databaseStack.sessionsTable.tableName,
+      },
+      bundling: { externalModules: ['@aws-sdk/*'], minify: false, sourceMap: true },
     });
 
-    teamResolutionStubFn.addToRolePolicy(new iam.PolicyStatement({
+    teamResolutionFn.addToRolePolicy(new iam.PolicyStatement({
       actions: ['states:SendTaskSuccess'],
       resources: ['*'],
     }));
+
+    databaseStack.sessionsTable.grantReadWriteData(teamResolutionFn);
+    databaseStack.sessionsTable.grantReadWriteData(heroImageFn);
+    databaseStack.sessionsTable.grantReadWriteData(executiveQuoteFn);
+    databaseStack.sessionsTable.grantReadWriteData(customerQuoteFn);
+    databaseStack.sessionsTable.grantReadWriteData(caseStudiesFn);
+    databaseStack.sessionsTable.grantReadWriteData(imageSelectionFn);
 
     const { stateMachine } = new PipelineStateMachine(this, 'Pipeline', {
       accountPlanAnalysisLambda: accountPlanAnalysisFn,
       webResearchLambda: webResearchFn,
       companyReportLambda: companyReportFn,
-      assetResolutionLambda: assetResolutionStubFn,
+      heroImageLambda: heroImageFn,
+      executiveQuoteLambda: executiveQuoteFn,
+      customerQuoteLambda: customerQuoteFn,
+      caseStudiesLambda: caseStudiesFn,
+      logoCompositingLambda: logoCompositingStubFn,
       copyGenerationLambda: copyGenerationStubFn,
-      imageSelectionLambda: imageSelectionStubFn,
+      imageSelectionLambda: imageSelectionFn,
       buildTriggerLambda: buildTriggerStubFn,
       notifyLambda: notifyStubFn,
       errorNotifyLambda: errorNotifyStubFn,
-      teamResolutionLambda: teamResolutionStubFn,
+      teamResolutionLambda: teamResolutionFn,
     });
 
     const sfnTrigger = new lambdaNodejs.NodejsFunction(this, 'SfnTrigger', {

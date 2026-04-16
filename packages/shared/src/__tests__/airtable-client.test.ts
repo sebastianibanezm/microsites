@@ -60,9 +60,9 @@ describe('getImageBank', () => {
     const result = await getImageBank();
 
     expect(result).toHaveLength(2);
-    expect(result.map((r) => r.id)).not.toContain('rec2');
-    expect(result.find((r) => r.id === 'rec1')?.specificity).toBe(3);
-    expect(result.find((r) => r.id === 'rec3')?.specificity).toBe(7);
+    expect(result.map((r) => r.airtable_record_id)).not.toContain('rec2');
+    expect(result.find((r) => r.airtable_record_id === 'rec1')?.specificity).toBe(3);
+    expect(result.find((r) => r.airtable_record_id === 'rec3')?.specificity).toBe(7);
   });
 
   it('fetchAll accumulates records across multiple pages', async () => {
@@ -98,7 +98,7 @@ describe('getQuotes', () => {
     const result = await getQuotes();
 
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('q1');
+    expect(result[0].airtable_record_id).toBe('q1');
     expect(result[0].quote_text).toBe('Hello');
     expect(result[0].contentful_id).toBe('cid1');
   });
@@ -140,7 +140,7 @@ describe('getCaseStudies', () => {
     const result = await getCaseStudies();
 
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('cs1');
+    expect(result[0].airtable_record_id).toBe('cs1');
   });
 });
 
@@ -153,7 +153,6 @@ describe('getHeroImage', () => {
     const result = await getHeroImage('Tech', 'en');
 
     expect(result).not.toBeNull();
-    expect(result!.id).toBe('h1');
     expect(result!.industry).toBe('Tech');
     expect(result!.language).toBe('en');
     expect(result!.contentful_id).toBe('hero_cid');
@@ -178,8 +177,8 @@ describe('getExecutiveQuotes', () => {
     const result = await getExecutiveQuotes();
 
     expect(result).toHaveLength(2);
-    expect(result[0]).toEqual({ id: 'eq1', name: 'Jane Doe', title: 'CEO', theme: 'growth', quote_text: 'We grow.' });
-    expect(result[1]).toEqual({ id: 'eq2', name: 'John Smith', title: 'CTO', theme: 'innovation', quote_text: 'We innovate.' });
+    expect(result[0]).toEqual({ name: 'Jane Doe', theme: 'growth', quote_text: 'We grow.' });
+    expect(result[1]).toEqual({ name: 'John Smith', theme: 'innovation', quote_text: 'We innovate.' });
   });
 });
 

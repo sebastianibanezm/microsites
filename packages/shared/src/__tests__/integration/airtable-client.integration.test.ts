@@ -21,7 +21,7 @@ const SKIP = !process.env.AIRTABLE_API_TOKEN || !process.env.AIRTABLE_BASE_ID;
     expect(records.length).toBeGreaterThanOrEqual(200);
     expect(records.every(r => r.contentful_id !== '')).toBe(true);
     for (let i = 0; i < records.length - 1; i++) {
-      expect(records[i].specificity).toBeGreaterThanOrEqual(records[i + 1].specificity);
+      expect(records[i].specificity ?? 0).toBeGreaterThanOrEqual(records[i + 1].specificity ?? 0);
     }
   }, 30000);
 
