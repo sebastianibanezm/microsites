@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "SamsaraGPT": {
+      "command": "node",
+      "args": ["/Users/sebastian.ibanez/Documents/Microsites/packages/mcp/dist/index.js"]
+    }
+  }
+}
