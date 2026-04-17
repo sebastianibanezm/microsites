@@ -5,3 +5,5 @@ cdk.out/
 *.d.ts
 *.d.ts.map
 .DS_Store
+.worktrees/
+.superpowers/
