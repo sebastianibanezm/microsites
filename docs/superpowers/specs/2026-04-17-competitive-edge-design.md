@@ -37,10 +37,13 @@ A local-first competitive intelligence dashboard for Samsara's Product Marketing
 
 ## 3. Package Structure
 
+Add `"packages/apps/competitive-edge"` to the root `package.json` `workspaces` array so the monorepo resolves `@samsara-microsite/shared` and other internal packages correctly.
+
 ```
 packages/apps/competitive-edge/
 ├── prisma/
-│   └── schema.prisma
+│   ├── schema.prisma
+│   └── seed.ts
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx                  # Main dashboard
@@ -55,7 +58,7 @@ packages/apps/competitive-edge/
 │   │       └── generate/route.ts    # POST — SSE stream for content gen
 │   ├── components/
 │   │   ├── Dashboard.tsx
-│   │   ├── ActivityChart.tsx         # ApexCharts line chart
+│   │   ├── ActivityChart.tsx         # Lazy-loaded (no SSR) ApexCharts wrapper
 │   │   ├── CompetitorFeed.tsx
 │   │   ├── ArticleCard.tsx
 │   │   ├── ArticlePanel.tsx          # Right slide-in panel
@@ -79,7 +82,7 @@ packages/apps/competitive-edge/
 model Competitor {
   id        String   @id @default(cuid())
   name      String
-  website   String
+  website   String   @unique   // unique constraint enables safe upsert in seed
   logoUrl   String?
   addedAt   DateTime @default(now())
 
@@ -95,8 +98,8 @@ model Article {
   title        String
   url          String     @unique
   summary      String
-  fullContent  String
-  tags         String     // JSON array stored as string
+  fullContent  String     // Firecrawl markdown output; no hard size cap but aim for <50KB per article
+  tags         Json       // stored as JSON array in SQLite TEXT column; always parsed at API layer
   publishedAt  DateTime
   scrapedAt    DateTime   @default(now())
   source       String     // "tavily" | "firecrawl" | "site-monitor"
@@ -108,17 +111,29 @@ model SiteSnapshot {
   competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
 
   pageUrl      String
-  rawContent   String
+  rawContent   String     // Firecrawl markdown (normalized text, not raw HTML); typically 5–30KB per page
   diffSummary  String?    // null on first snapshot
   snapshotAt   DateTime   @default(now())
 }
 ```
 
+**`tags` serialization boundary:** Prisma `Json` type maps to SQLite `TEXT` with automatic JSON serialization. API routes always return `tags` as `string[]` — never raw JSON string. No manual `JSON.parse` needed in components.
+
+**`rawContent` size note:** Firecrawl returns markdown, not raw HTML — typical pages are 5–30KB. Store up to 3 pages per competitor per snapshot. At 10 competitors × 3 pages × 30KB × 52 weeks ≈ 46MB/year, well within SQLite's practical limits.
+
 ---
 
 ## 5. Pre-loaded Competitors
 
-The database is seeded with Samsara's top 10 competitors on first run:
+Seed script at `prisma/seed.ts` uses `upsert` on `website` (unique) so re-running migrations never duplicates rows:
+
+```ts
+await prisma.competitor.upsert({
+  where: { website: 'motive.com' },
+  update: {},
+  create: { name: 'Motive', website: 'motive.com' },
+})
+```
 
 | # | Name | Website |
 |---|------|---------|
@@ -140,12 +155,20 @@ The database is seeded with Samsara's top 10 competitors on first run:
 ### `POST /api/scrape`
 Triggers a full scrape cycle for all (or a specific) competitor.
 
+**Route config (top of file):**
+```ts
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+```
+
+**Concurrency:** Use `p-limit(3)` to cap simultaneous Firecrawl/Claude calls. Wrap all per-competitor work in `Promise.allSettled` so one failure doesn't abort the batch.
+
 **Steps:**
-1. For each competitor, call Tavily search: `"${competitor.name} fleet management news"`
-2. For each result URL not already in DB, call Firecrawl scrape to get full content
-3. Generate a summary + tags using Claude
-4. Save `Article` records to DB
-5. Crawl competitor homepage with Firecrawl; diff against last `SiteSnapshot`; if changed, save new snapshot with a `diffSummary` and create a `site-monitor` Article
+1. For each competitor (concurrency ≤ 3), call Tavily search: `"${competitor.name} fleet management news"`
+2. For each result URL not already in DB, call Firecrawl scrape to get full markdown content
+3. Call Claude to generate a 2-sentence summary + `string[]` tags from the content
+4. Save `Article` records to DB (skip on unique URL conflict)
+5. Crawl competitor homepage + `/pricing` + `/product` with Firecrawl; diff markdown against last `SiteSnapshot`; if changed, save new snapshot with `diffSummary` and create a `source: "site-monitor"` Article
 
 **Response:** `{ articlesAdded: number, changesDetected: number }`
 
@@ -162,6 +185,15 @@ Cascades to articles and snapshots.
 Query params: `?limit=20&offset=0`. Returns paginated articles sorted by `publishedAt` desc.
 
 ### `POST /api/generate`
+
+**Route config (top of file):**
+```ts
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+```
+
+**Response:** Use `new Response(new ReadableStream(...))` with `Content-Type: text/event-stream`. Do **not** use `res.write` (incompatible with App Router).
+
 **Request body:**
 ```ts
 {
@@ -169,14 +201,24 @@ Query params: `?limit=20&offset=0`. Returns paginated articles sorted by `publis
   contentType: "battle-card" | "blog-post" | "email-copy" | "social-post"
 }
 ```
-**Response:** SSE stream. Each event is either:
+
+Each SSE event:
 - `{ type: "log", message: string }` — agent step (skill loaded, tool called)
 - `{ type: "content", delta: string }` — markdown output chunk
+- `{ type: "error", message: string }` — stream closes after this
 - `{ type: "done" }` — stream complete
 
 ---
 
-## 7. UI Layout & Interaction
+## 7. Scraping Cadence (Local Dev)
+
+In v1 (local), scraping is **always manual** — triggered by the "↻ Refresh" button or `POST /api/scrape`. There is no background scheduler.
+
+The "daily" and "weekly" cadences described in the architecture section apply to the future deployed version (AWS EventBridge cron). The UI shows "Last refreshed: [timestamp]" from a `lastScrapedAt` value stored in a `Config` key-value table or `localStorage`.
+
+---
+
+## 8. UI Layout & Interaction
 
 ### States
 
@@ -206,8 +248,8 @@ Query params: `?limit=20&offset=0`. Returns paginated articles sorted by `publis
 - Generation panel contents (top to bottom):
   - Header: title ("✦ Generating [Content Type]"), article context subtitle, close button
   - Content type selector tabs: Battle Card / Blog Post / Email Copy / Social Post
-  - Agent log (scrollable): pulsing green dot, list of completed ✓ and active ⟳ steps showing skill names and MCP tool calls
-  - Output: beautifully formatted markdown (tables, blockquotes, headings, lists)
+  - Agent log (scrollable): pulsing green dot, completed ✓ and active ⟳ steps showing skill names and MCP tool calls
+  - Output: formatted markdown (tables, blockquotes, headings, lists)
   - "⬇ Download as Markdown" button (neon ghost, pinned bottom)
 
 ### Panel order (left → right)
@@ -215,25 +257,32 @@ Query params: `?limit=20&offset=0`. Returns paginated articles sorted by `publis
 [Dashboard feed] → [Generation panel] → [Article detail panel]
 ```
 
----
-
-## 8. Scraping Architecture
-
-### News scraping (daily / on-demand)
-1. **Tavily** (`mcp__tavily__tavily_search`) — search `"${name} news"` to get recent article URLs + snippets
-2. **Firecrawl** (`mcp__firecrawl__firecrawl_scrape`) — extract full content from each URL
-3. **Claude** (`claude-sonnet-4-6`) — generate 2-sentence summary + tags array from full content
-4. Dedup by URL before inserting
-
-### Site change detection (weekly / on-demand)
-1. **Firecrawl** (`mcp__firecrawl__firecrawl_scrape`) — crawl competitor homepage + `/pricing` + `/product`
-2. Diff raw text against last `SiteSnapshot`
-3. If diff > threshold, call Claude to summarize what changed (e.g. "Hero changed from X to Y")
-4. Save new snapshot + create a `source: "site-monitor"` Article card
+### ApexCharts — SSR note
+`ActivityChart.tsx` must be loaded client-side only:
+```ts
+const ActivityChart = dynamic(() => import('./ActivityChart'), { ssr: false })
+```
+This prevents `window is not defined` crashes during Next.js server rendering.
 
 ---
 
-## 9. Content Generation Agent
+## 9. Scraping Architecture
+
+### News scraping (on-demand / future: daily)
+1. **Tavily** — search `"${name} news"` to get recent article URLs + snippets
+2. **Firecrawl** — extract full markdown content from each URL
+3. **Claude** (`claude-sonnet-4-6`) — generate 2-sentence summary + `string[]` tags
+4. Dedup by URL (`@unique` on `Article.url`) — Prisma upsert skips duplicates
+
+### Site change detection (on-demand / future: weekly)
+1. **Firecrawl** — scrape homepage + `/pricing` + `/product` as markdown
+2. Diff markdown against last `SiteSnapshot` (simple string diff; flag if edit distance > 5%)
+3. If changed, call Claude to summarize what changed (e.g. "Hero changed from X to Y")
+4. Save new snapshot + create `source: "site-monitor"` Article card
+
+---
+
+## 10. Content Generation Agent
 
 Uses `claude-sonnet-4-6` via the Anthropic SDK with streaming enabled.
 
@@ -241,15 +290,15 @@ Uses `claude-sonnet-4-6` via the Anthropic SDK with streaming enabled.
 - Article full content
 - Competitor name
 - Content type requested
-- Samsara product positioning (from `samsara-sales-intel` + `samsara-value-selling` skill context)
-- SamsaraGPT query for relevant differentiators
+- Samsara product positioning (from `samsara-sales-intel` + `samsara-value-selling` skill context baked into system prompt)
+- SamsaraGPT query for relevant differentiators (called before stream starts; result injected into prompt)
 
 **Log events emitted (SSE):**
 ```
 ✓ samsara-sales-intel — loaded competitive positioning for {competitor}
 ✓ samsara-value-selling — retrieved CVF goals and outcome metrics
-✓ mcp__SamsaraGPT__ask_samsaragpt — queried product differentiators
-✓ mcp__tavily__tavily_search — fetched recent customer reviews
+✓ SamsaraGPT — queried product differentiators vs {competitor}
+✓ Tavily — fetched recent customer reviews
 ⟳ Drafting {contentType}…
 ```
 
@@ -264,36 +313,37 @@ Uses `claude-sonnet-4-6` via the Anthropic SDK with streaming enabled.
 
 ---
 
-## 10. Styling
+## 11. Styling
 
 - **Framework:** Tailwind CSS
 - **Dark theme:** `#0D1117` background, `#1A2332` nav/panel surfaces
 - **Brand accent:** `#FF6600` Samsara logo only
 - **Primary highlight:** `#00D4FF` neon light blue — buttons, borders, tags, hover states, agent indicators
-- **Charts:** ApexCharts, dark mode, smooth line chart
+- **Charts:** ApexCharts (client-side only), dark mode, smooth line chart
 - **Font:** System font stack (`-apple-system, BlinkMacSystemFont, 'Segoe UI'`)
 
 ---
 
-## 11. Error Handling
+## 12. Error Handling
 
-- Scrape failures per-competitor are logged and skipped; other competitors continue
+- Scrape failures per-competitor are logged and skipped; `Promise.allSettled` ensures other competitors continue
 - Failed Firecrawl article fetches fall back to Tavily snippet as `fullContent`
 - SSE generation errors emit `{ type: "error", message: string }` and close the stream
 - All DB operations use Prisma's built-in error types; API routes return appropriate HTTP status codes
 
 ---
 
-## 12. Local Development
+## 13. Local Development
 
 ```bash
+# Add to root package.json workspaces array first:
+# "packages/apps/competitive-edge"
+
 cd packages/apps/competitive-edge
 npm install
-npx prisma migrate dev --name init   # creates SQLite DB + runs seed
+npx prisma migrate dev --name init   # creates SQLite DB + runs seed (upsert-safe)
 npm run dev                           # http://localhost:3000
 ```
-
-Seed script (`prisma/seed.ts`) inserts the 10 pre-loaded competitors on first run.
 
 Required environment variables (`.env.local`):
 ```
