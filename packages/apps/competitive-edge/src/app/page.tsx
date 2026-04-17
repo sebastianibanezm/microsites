@@ -5,10 +5,15 @@ import { ArticleRow, CompetitorWithCount } from '@/types'
 export const dynamic = 'force-dynamic'
 
 export default async function Page() {
-  const competitors = await prisma.competitor.findMany({
+  const rawCompetitors = await prisma.competitor.findMany({
     orderBy: { name: 'asc' },
     include: { _count: { select: { articles: true } } },
-  }) as CompetitorWithCount[]
+  })
+
+  const competitors: CompetitorWithCount[] = rawCompetitors.map(c => ({
+    ...c,
+    addedAt: c.addedAt.toISOString(),
+  }))
 
   const articlesPerCompetitor = await Promise.all(
     competitors.map(async c => {

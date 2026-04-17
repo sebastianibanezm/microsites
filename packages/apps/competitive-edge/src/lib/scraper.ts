@@ -92,7 +92,7 @@ export async function scrapeCompetitor(competitorId: string, competitorName: str
   await Promise.allSettled(
     newUrls.map(url =>
       limit(async () => {
-        const tavilyResult = searchResult.results.find((r: { url: string }) => r.url === url)
+        const tavilyResult = searchResult.results.find((r: { url: string; title?: string; content?: string; publishedDate?: string }) => r.url === url)
 
         let fullContent = tavilyResult?.content ?? ''
         try {
@@ -116,8 +116,8 @@ export async function scrapeCompetitor(competitorId: string, competitorName: str
               summary,
               fullContent,
               tags: JSON.stringify(tags), // SQLite stores as TEXT
-              publishedAt: tavilyResult?.published_date
-                ? new Date(tavilyResult.published_date)
+              publishedAt: tavilyResult?.publishedDate
+                ? new Date(tavilyResult.publishedDate)
                 : new Date(),
               source: 'tavily',
             },
