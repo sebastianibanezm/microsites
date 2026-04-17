@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --neon: #00D4FF;
+  --neon-dim: rgba(0, 212, 255, 0.10);
+  --neon-border: rgba(0, 212, 255, 0.25);
+  --neon-glow: 0 0 14px rgba(0, 212, 255, 0.30);
+  --orange: #FF6600;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: #0D1117;
+  color: #E8EEF4;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2A3A4A; border-radius: 2px; }
+
+/* Markdown output styles */
+.md-output h2 { font-size: 1.1rem; font-weight: 700; margin: 1rem 0 0.4rem; }
+.md-output h3 { font-size: 0.95rem; font-weight: 700; margin: 0.8rem 0 0.3rem; border-bottom: 1px solid #2A3A4A; padding-bottom: 0.25rem; }
+.md-output p { margin-bottom: 0.6rem; line-height: 1.7; font-size: 0.85rem; color: #C8D8E8; }
+.md-output strong { color: #E8EEF4; }
+.md-output ul { padding-left: 1rem; margin-bottom: 0.6rem; }
+.md-output li { font-size: 0.85rem; color: #C8D8E8; margin-bottom: 0.25rem; line-height: 1.6; }
+.md-output blockquote { border-left: 3px solid var(--neon); padding: 0.5rem 0.75rem; background: var(--neon-dim); border-radius: 0 6px 6px 0; margin: 0.6rem 0; font-style: italic; }
+.md-output table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 0.6rem 0; }
+.md-output th { background: #1A2332; color: var(--neon); font-weight: 700; text-align: left; padding: 6px 10px; border: 1px solid #2A3A4A; }
+.md-output td { padding: 6px 10px; border: 1px solid #2A3A4A; color: #8899AA; }
+.md-output code { background: #1E2A3A; padding: 1px 5px; border-radius: 3px; font-size: 0.8rem; color: var(--neon); }
