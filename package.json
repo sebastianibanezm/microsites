@@ -18,7 +18,8 @@
     "packages/lambdas/pipeline/copy-generation",
     "packages/lambdas/pipeline/build-trigger",
     "packages/shared",
-    "packages/scripts"
+    "packages/scripts",
+    "packages/apps/competitive-edge"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
