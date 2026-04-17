@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Competitor {
+  id        String   @id @default(cuid())
+  name      String
+  website   String   @unique
+  logoUrl   String?
+  addedAt   DateTime @default(now())
+
+  articles  Article[]
+  snapshots SiteSnapshot[]
+}
+
+model Article {
+  id           String     @id @default(cuid())
+  competitorId String
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+
+  title       String
+  url         String   @unique
+  summary     String
+  fullContent String
+  tags        String
+  publishedAt DateTime
+  scrapedAt   DateTime @default(now())
+  source      String
+}
+
+model SiteSnapshot {
+  id           String     @id @default(cuid())
+  competitorId String
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+
+  pageUrl     String
+  rawContent  String
+  diffSummary String?
+  snapshotAt  DateTime @default(now())
+}
