@@ -53,19 +53,20 @@ it('reads logo from file path and returns logo_asset_id', async () => {
   expect(result.logo_asset_id).toBe('asset-123');
 });
 
-it('uses staging as default Contentful environment', async () => {
-  delete process.env.CONTENTFUL_ENVIRONMENT;
+it('formats fileName from account_name', async () => {
+  const { uploadToContentful } = require(UPLOADER_PATH);
+  uploadToContentful.mockClear();
+  const ctx: any = {
+    job_id: 'j1', account_name: 'Acme Corp', exec_sponsor: 'Jane',
+    pdf_path: '/tmp/j1/account-plan.pdf', logo_path: '/tmp/j1/logo.png',
+  };
   process.env.CONTENTFUL_MANAGEMENT_TOKEN = 'tok';
   process.env.CONTENTFUL_SPACE_ID = 'space-id';
 
-  const { uploadToContentful } = require(UPLOADER_PATH);
-
   await runLogoCompositing(ctx);
-
-  // uploadToContentful(pngBuffer, fileName, creds) — real 3-arg signature
   expect(uploadToContentful).toHaveBeenCalledWith(
-    expect.any(Buffer),
-    expect.any(String),
-    expect.objectContaining({ spaceId: 'space-id' }),
+    expect.anything(),
+    expect.stringContaining('acme-corp'),
+    expect.anything()
   );
 });
