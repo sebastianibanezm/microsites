@@ -30,6 +30,8 @@ export interface JobContext {
   logo_asset_id?: string;
   generated_sections?: unknown[];
   section_images?: unknown;
+  cta_text?: string;
+  cta_url?: string;
   staging_url?: string;
 }
 
