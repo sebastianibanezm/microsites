@@ -70,24 +70,35 @@ export function ActivityChart({ competitors, articles }: Props) {
       min: 0,
     },
     tooltip: { theme: 'dark', style: { fontSize: '11px' } },
-    legend: {
-      show: true,
-      position: 'top',
-      horizontalAlign: 'right',
-      fontSize: '10px',
-      labels: { colors: '#8899AA' },
-      markers: { size: 8 },
-      itemMargin: { horizontal: 8 },
-    },
+    legend: { show: false },
   }
 
   return (
-    <div className="bg-navy border-b border-border px-5 pt-4 flex-shrink-0">
+    <div className="bg-navy border-b border-border px-5 pt-4 pb-3 flex-shrink-0">
       <div className="flex items-baseline gap-2.5 mb-1">
         <span className="text-[13px] font-semibold">News Activity</span>
         <span className="text-[11px] text-muted">Articles per day · last 14 days</span>
       </div>
-      <Chart type="line" series={series} options={options} height={160} />
+      <Chart type="line" series={series} options={options} height={150} />
+      <div className="flex flex-wrap gap-1.5 mt-1">
+        {competitors.map((c, i) => (
+          <span
+            key={c.id}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium"
+            style={{
+              background: `${SERIES_COLORS[i % SERIES_COLORS.length]}18`,
+              border: `1px solid ${SERIES_COLORS[i % SERIES_COLORS.length]}40`,
+              color: SERIES_COLORS[i % SERIES_COLORS.length],
+            }}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+              style={{ background: SERIES_COLORS[i % SERIES_COLORS.length] }}
+            />
+            {c.name}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
