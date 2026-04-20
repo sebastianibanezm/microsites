@@ -15,6 +15,7 @@ jest.mock('../pipeline/steps/logo-compositing', () => ({ runLogoCompositing: jes
 jest.mock('../pipeline/steps/copy-generation', () => ({ runCopyGeneration: jest.fn().mockResolvedValue({ generated_sections: [] }) }));
 jest.mock('../pipeline/steps/image-selection', () => ({ runImageSelection: jest.fn().mockResolvedValue({ section_images: {} }) }));
 jest.mock('../pipeline/steps/build-trigger', () => ({ runBuildTrigger: jest.fn().mockResolvedValue({ staging_url: 'https://staging.example.com/acme' }) }));
+jest.mock('../pipeline/steps/cta-selection', () => ({ runCtaSelection: jest.fn().mockResolvedValue({ cta_text: 'Get a Demo', cta_url: 'https://www.samsara.com/demo' }) }));
 
 const BASE_CONTEXT: JobContext = {
   job_id: 'j1',
@@ -57,4 +58,22 @@ it('runs intelligence steps in parallel', async () => {
   });
   await runPipeline({ ...BASE_CONTEXT });
   expect(runWebResearch).toHaveBeenCalled();
+});
+
+it('calls runCtaSelection in Step 3 parallel group', async () => {
+  await runPipeline({ ...BASE_CONTEXT });
+  const { runCtaSelection } = require('../pipeline/steps/cta-selection');
+  expect(runCtaSelection).toHaveBeenCalled();
+});
+
+it('merges cta_text and cta_url into JobContext so build-trigger receives them', async () => {
+  const { runBuildTrigger } = require('../pipeline/steps/build-trigger');
+  let capturedCtx: any;
+  runBuildTrigger.mockImplementationOnce(async (ctx: any) => {
+    capturedCtx = { ...ctx };
+    return { staging_url: 'https://staging.example.com/acme' };
+  });
+  await runPipeline({ ...BASE_CONTEXT });
+  expect(capturedCtx.cta_text).toBe('Get a Demo');
+  expect(capturedCtx.cta_url).toBe('https://www.samsara.com/demo');
 });

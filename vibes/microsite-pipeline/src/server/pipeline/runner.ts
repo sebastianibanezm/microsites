@@ -9,6 +9,7 @@ import { runExecQuote } from './steps/exec-quote';
 import { runCustomerQuote } from './steps/customer-quote';
 import { runCaseStudies } from './steps/case-studies';
 import { runLogoCompositing } from './steps/logo-compositing';
+import { runCtaSelection } from './steps/cta-selection';
 import { runCopyGeneration } from './steps/copy-generation';
 import { runImageSelection } from './steps/image-selection';
 import { runBuildTrigger } from './steps/build-trigger';
@@ -58,6 +59,7 @@ export async function runPipeline(ctx: JobContext): Promise<void> {
       step(ctx, 'customer_quote', () => runCustomerQuote(ctx)),
       step(ctx, 'case_studies', () => runCaseStudies(ctx)),
       step(ctx, 'logo_compositing', () => runLogoCompositing(ctx)),
+      step(ctx, 'cta_selection', () => runCtaSelection(ctx)),
     ]);
     for (const result of assetResults) Object.assign(ctx, result);
 
