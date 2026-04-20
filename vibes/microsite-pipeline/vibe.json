@@ -1,0 +1,13 @@
+{
+  "name": "Microsite Pipeline",
+  "slug": "microsite-pipeline",
+  "owner": "sebastian.ibanez@samsara.com",
+  "team": "growth",
+  "description": "Headless REST API that runs the microsite generation pipeline without AWS",
+  "created": "2026-04-20",
+  "updated": "2026-04-20",
+  "resources": {
+    "cpu": 512,
+    "memory": 1024
+  }
+}

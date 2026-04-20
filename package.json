@@ -19,7 +19,8 @@
     "packages/lambdas/pipeline/build-trigger",
     "packages/shared",
     "packages/scripts",
-    "packages/apps/competitive-edge"
+    "packages/apps/competitive-edge",
+    "vibes/microsite-pipeline"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
