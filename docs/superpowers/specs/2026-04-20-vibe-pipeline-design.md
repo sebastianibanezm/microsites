@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-20
 **Author:** Sebastian Ibanez
-**Status:** Review r3
+**Status:** Approved
 
 ---
 
@@ -175,8 +175,9 @@ interface JobContext {
    caseStudies(company_report, airtable_key, anthropic_key)
      → case_studies[]
 
-   logoCompositing(logo_path, contentful_management_token, contentful_space_id)
+   logoCompositing(logo_path, contentful_management_token, contentful_space_id, contentful_environment)
      → logo_asset_id
+     // contentful_environment = "staging" for the vibe; "master" for production
 
    (teamResolution eliminated — exec_sponsor provided upfront)
 
@@ -318,6 +319,7 @@ No React client — this is a headless API vibe.
 | `ANTHROPIC_API_KEY` | For Claude API calls in pipeline steps |
 | `CONTENTFUL_MANAGEMENT_TOKEN` | For logo compositing upload |
 | `CONTENTFUL_SPACE_ID` | Contentful space to upload composited logo into |
+| `CONTENTFUL_ENVIRONMENT` | Contentful environment to target — use `staging` for the vibe; `master` for production |
 | `TAVILY_API_KEY` | For web research step |
 | `SAMSARAGPT_API_URL` | Internal SamsaraGPT endpoint (e.g. `https://...`) |
 | `SAMSARAGPT_API_KEY` | SamsaraGPT credential (omit or set `SAMSARAGPT_STUB=true` to skip) |
