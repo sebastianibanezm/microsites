@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-20
 **Author:** Sebastian Ibanez
-**Status:** Draft
+**Status:** Review r3
 
 ---
 
@@ -49,11 +49,13 @@ Accepts all pipeline inputs. Starts the pipeline asynchronously. Returns immedia
 {
   "account_name": "Acme Corp",
   "exec_sponsor": "Jane Doe",
-  "pdf_base64": "<base64 encoded PDF, max 20MB>",
-  "logo_base64": "<base64 encoded PNG/SVG, max 5MB>",
+  "pdf_base64": "<base64 encoded PDF, max 20MB — required>",
+  "logo_base64": "<base64 encoded PNG/SVG, max 5MB — required>",
   "callback_url": "https://optional.endpoint/callback"
 }
 ```
+
+All four non-`callback_url` fields are required. Missing any returns `400`.
 
 **Response:** `202 Accepted`
 ```json
@@ -162,8 +164,10 @@ interface JobContext {
    heroImage(company_report, airtable_key)
      → hero_image_contentful_id
 
-   execQuote(exec_sponsor, company_report, airtable_key, anthropic_key)
+   execQuote(company_report.exec_sponsor?.name ?? exec_sponsor, company_report, airtable_key, anthropic_key)
      → exec_quote { text, contentful_id }
+     // receives the resolved name from company_report (SamsaraGPT-enriched) if present,
+     // falls back to the raw hint from POST /api/run
 
    customerQuote(company_report, airtable_key, anthropic_key)
      → customer_quote_contentful_id
@@ -182,7 +186,9 @@ interface JobContext {
 5. imageSelection(generated_sections, company_report, airtable_key, anthropic_key)
      → section_images
 
-6. buildTrigger(context, build_api_token, airtable_key)
+6. buildTrigger(account_name, generated_sections, section_images, logo_asset_id,
+                hero_image_contentful_id, exec_quote, customer_quote_contentful_id,
+                case_studies, company_report, build_api_token, airtable_key)
      → staging_url
 ```
 
@@ -222,7 +228,7 @@ The pipeline reads these existing tables — no schema changes needed:
 | `Case Studies` | `tblTwTO9nNUprPnUw` | case-studies |
 | `Executive Quotes` | `tblQRnb4bj6IjcSlO` | executive-quote |
 | `Hero Image` | `tbl1U80ux8AYh6Y65` | hero-image |
-| `Samsara Org` | `tblnaIPBfiVqmddhe` | team-resolution |
+| `Samsara Org` | `tblnaIPBfiVqmddhe` | ~~team-resolution~~ (not used in v1 — teamResolution step eliminated) |
 | `Website Templates` | `tbl9n6PSBQNIZp0Nj` | copy-generation |
 
 ---
@@ -232,7 +238,7 @@ The pipeline reads these existing tables — no schema changes needed:
 - PDF and logo arrive as base64 strings in `POST /api/run` (max 20MB PDF, 5MB logo — validated at API boundary)
 - Written to `/tmp/{job_id}/account-plan.pdf` and `/tmp/{job_id}/logo.png` at job start
 - Step wrapper functions receive the local file path — no S3 reads
-- `/tmp` contents are cleaned up after the pipeline completes or fails
+- `/tmp` cleanup runs in a `finally` block — it always executes whether the pipeline succeeds, fails, or throws. If the container crashes mid-run (SIGKILL), the `/tmp/{job_id}/` directory is not cleaned up. This is acceptable in v1: files are small (~25MB max per job) and the container filesystem is ephemeral anyway (reset on redeploy).
 - Logo compositing reads from `/tmp`, composites with the Samsara wordmark, and uploads the result directly to Contentful
 
 ---
