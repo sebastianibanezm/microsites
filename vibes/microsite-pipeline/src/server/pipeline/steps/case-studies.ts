@@ -27,6 +27,12 @@ export async function runCaseStudies(ctx: JobContext): Promise<Partial<JobContex
     .map((s: string) => parseInt(s.trim(), 10) - 1)
     .filter((i: number) => i >= 0 && i < valid.length)
     .slice(0, 3);
+  if (picks.length < 3) {
+    // Fill remaining slots with first unused valid entries
+    for (let i = 0; i < valid.length && picks.length < 3; i++) {
+      if (!picks.includes(i)) picks.push(i);
+    }
+  }
   const case_studies = picks.map((i: number) => valid[i]);
   return { case_studies };
 }
