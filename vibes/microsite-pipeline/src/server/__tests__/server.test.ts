@@ -62,6 +62,37 @@ describe('POST /api/run', () => {
       .send(rest);
     expect(res.status).toBe(400);
   });
+
+  it('returns 400 when exec_sponsor is missing', async () => {
+    const { exec_sponsor, ...rest } = validBody;
+    const res = await request(app)
+      .post('/api/run')
+      .set('X-Api-Key', 'test-secret')
+      .send(rest);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('exec_sponsor');
+  });
+
+  it('returns 400 when pdf_base64 exceeds 20MB', async () => {
+    // Create a buffer just over 20MB
+    const oversizedPdf = Buffer.alloc(20 * 1024 * 1024 + 1).toString('base64');
+    const res = await request(app)
+      .post('/api/run')
+      .set('X-Api-Key', 'test-secret')
+      .send({ ...validBody, pdf_base64: oversizedPdf });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('20MB');
+  });
+
+  it('returns 400 when logo_base64 exceeds 5MB', async () => {
+    const oversizedLogo = Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64');
+    const res = await request(app)
+      .post('/api/run')
+      .set('X-Api-Key', 'test-secret')
+      .send({ ...validBody, logo_base64: oversizedLogo });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('5MB');
+  });
 });
 
 describe('GET /api/status/:jobId', () => {
