@@ -1,5 +1,32 @@
+import Anthropic from '@anthropic-ai/sdk';
 import type { JobContext } from '../runner';
+import { getCaseStudies } from '@samsara-microsite/shared';
 
-export async function runCaseStudies(_ctx: JobContext): Promise<Partial<JobContext>> {
-  throw new Error('not implemented');
+export async function runCaseStudies(ctx: JobContext): Promise<Partial<JobContext>> {
+  const report = ctx.company_report as any;
+  const all = await getCaseStudies();
+  const valid = all.filter(
+    (cs: any) => cs.contentful_id_image && cs.contentful_id_logo && cs.contentful_id_logo_hover
+  );
+  if (valid.length === 0) throw new Error('No valid case studies in Airtable');
+
+  const anthropic = new Anthropic();
+  const listText = valid
+    .map((cs: any, i: number) => `[${i + 1}] ${cs.title ?? cs.company}: ${(cs.text ?? cs.metric_title)?.slice(0, 100)}`)
+    .join('\n');
+  const response = await anthropic.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 32,
+    messages: [{
+      role: 'user',
+      content: `Pick 3 case study numbers (comma-separated) most relevant to ${report.account_name} (${report.industry}):\n\n${listText}`,
+    }],
+  });
+  const picks = (response.content[0] as any).text
+    .split(',')
+    .map((s: string) => parseInt(s.trim(), 10) - 1)
+    .filter((i: number) => i >= 0 && i < valid.length)
+    .slice(0, 3);
+  const case_studies = picks.map((i: number) => valid[i]);
+  return { case_studies };
 }
