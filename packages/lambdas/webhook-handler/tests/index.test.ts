@@ -81,11 +81,12 @@ describe('handler', () => {
     expect(result.body).toBe('Unauthorized');
   });
 
-  it('returns 400 for malformed JSON body', async () => {
+  it('returns 200 for non-JSON body (parsed as url-encoded form)', async () => {
     (verifySlackSignature as jest.MockedFunction<typeof verifySlackSignature>).mockResolvedValue(undefined);
+    // non-JSON is now parsed as url-encoded; an unrecognised payload returns 200 OK
     const event = { body: 'not-valid-json', headers: {} } as any;
     const result = await handler(event, {} as any, () => {});
-    expect(result).toMatchObject({ statusCode: 400 });
+    expect(result).toMatchObject({ statusCode: 200 });
   });
 
   it('sends DM to unauthorized user and returns 200', async () => {

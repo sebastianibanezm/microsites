@@ -4,6 +4,7 @@ import { checkAllowlist } from './allowlist';
 import { resolveSession, findActiveSession } from './session';
 import { enqueueJob } from './enqueue';
 import { routeInputStep, SlackEventPayload } from './input-router';
+import { handleAdminCommand, SlashCommandBody } from './admin-handler';
 import { uploadFileToS3 } from './s3-uploader';
 import { Session, sendDM, updateSession, getSecret } from '@samsara-microsite/shared';
 import { SFNClient, SendTaskSuccessCommand } from '@aws-sdk/client-sfn';
@@ -24,11 +25,28 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   try {
     body = JSON.parse(rawBody) as Record<string, any>;
   } catch {
-    return { statusCode: 400, body: 'Bad Request' };
+    // Slack slash commands send application/x-www-form-urlencoded
+    const params = new URLSearchParams(rawBody);
+    body = Object.fromEntries(params.entries());
   }
 
   if (body.type === 'url_verification') {
     return { statusCode: 200, body: JSON.stringify({ challenge: body.challenge }) };
+  }
+
+  if (body.command === '/microsite-admin') {
+    const { WebClient } = await import('@slack/web-api');
+    const secrets = await getSecret('microsite/slack');
+    const slackClient = new WebClient(secrets['bot_token'] as string);
+    const responseText = await handleAdminCommand(
+      { user_id: body.user_id as string, text: (body.text ?? '') as string, response_url: (body.response_url ?? '') as string },
+      slackClient
+    );
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ response_type: 'ephemeral', text: responseText }),
+    };
   }
 
   const slackEvent = body.event;
