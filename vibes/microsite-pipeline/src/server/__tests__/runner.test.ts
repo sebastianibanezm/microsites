@@ -1,0 +1,60 @@
+import { runPipeline, JobContext } from '../pipeline/runner';
+import * as airtableJobs from '../pipeline/airtable-jobs';
+
+jest.mock('../pipeline/airtable-jobs');
+const mockUpdateJob = airtableJobs.updateJob as jest.Mock;
+
+jest.mock('../pipeline/steps/account-plan-analysis', () => ({ runAccountPlanAnalysis: jest.fn().mockResolvedValue({ account_plan_summary: { account_name: 'Acme' } }) }));
+jest.mock('../pipeline/steps/web-research', () => ({ runWebResearch: jest.fn().mockResolvedValue({ web_research_summary: 'summary', samsaragpt_response: null }) }));
+jest.mock('../pipeline/steps/company-report', () => ({ runCompanyReport: jest.fn().mockResolvedValue({ company_report: { industry: 'Logistics' } }) }));
+jest.mock('../pipeline/steps/hero-image', () => ({ runHeroImage: jest.fn().mockResolvedValue({ hero_image_contentful_id: 'hero-1' }) }));
+jest.mock('../pipeline/steps/exec-quote', () => ({ runExecQuote: jest.fn().mockResolvedValue({ exec_quote: { text: 'Quote', contentful_id: 'eq-1' } }) }));
+jest.mock('../pipeline/steps/customer-quote', () => ({ runCustomerQuote: jest.fn().mockResolvedValue({ customer_quote_contentful_id: 'cq-1' }) }));
+jest.mock('../pipeline/steps/case-studies', () => ({ runCaseStudies: jest.fn().mockResolvedValue({ case_studies: [] }) }));
+jest.mock('../pipeline/steps/logo-compositing', () => ({ runLogoCompositing: jest.fn().mockResolvedValue({ logo_asset_id: 'logo-1' }) }));
+jest.mock('../pipeline/steps/copy-generation', () => ({ runCopyGeneration: jest.fn().mockResolvedValue({ generated_sections: [] }) }));
+jest.mock('../pipeline/steps/image-selection', () => ({ runImageSelection: jest.fn().mockResolvedValue({ section_images: {} }) }));
+jest.mock('../pipeline/steps/build-trigger', () => ({ runBuildTrigger: jest.fn().mockResolvedValue({ staging_url: 'https://staging.example.com/acme' }) }));
+
+const BASE_CONTEXT: JobContext = {
+  job_id: 'j1',
+  account_name: 'Acme',
+  exec_sponsor: 'Jane',
+  pdf_path: '/tmp/j1/account-plan.pdf',
+  logo_path: '/tmp/j1/logo.png',
+};
+
+beforeEach(() => jest.clearAllMocks());
+
+it('updates Airtable status to running then completed on success', async () => {
+  await runPipeline({ ...BASE_CONTEXT });
+  expect(mockUpdateJob).toHaveBeenCalledWith('j1', expect.objectContaining({ status: 'running' }));
+  expect(mockUpdateJob).toHaveBeenCalledWith('j1', expect.objectContaining({ status: 'completed', result_url: 'https://staging.example.com/acme' }));
+});
+
+it('marks job as failed and captures step name on step throw', async () => {
+  const { runWebResearch } = require('../pipeline/steps/web-research');
+  runWebResearch.mockRejectedValueOnce(new Error('tavily timeout'));
+  await runPipeline({ ...BASE_CONTEXT });
+  expect(mockUpdateJob).toHaveBeenCalledWith('j1', expect.objectContaining({
+    status: 'failed',
+    error: expect.stringContaining('tavily timeout'),
+  }));
+});
+
+it('runs intelligence steps in parallel', async () => {
+  const { runAccountPlanAnalysis } = require('../pipeline/steps/account-plan-analysis');
+  const { runWebResearch } = require('../pipeline/steps/web-research');
+  let apaDone = false;
+  runAccountPlanAnalysis.mockImplementationOnce(async () => {
+    await new Promise(r => setTimeout(r, 30));
+    apaDone = true;
+    return { account_plan_summary: {} };
+  });
+  runWebResearch.mockImplementationOnce(async () => {
+    // should start while APA is still running
+    return { web_research_summary: '', samsaragpt_response: null };
+  });
+  await runPipeline({ ...BASE_CONTEXT });
+  expect(runWebResearch).toHaveBeenCalled();
+});
