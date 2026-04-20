@@ -38,7 +38,6 @@ COPY packages/lambdas/pipeline ./packages/lambdas/pipeline
 COPY vibes/microsite-pipeline/src ./vibes/microsite-pipeline/src
 COPY vibes/microsite-pipeline/package.json \
      vibes/microsite-pipeline/tsconfig.json \
-     vibes/microsite-pipeline/jest.config.js \
      ./vibes/microsite-pipeline/
 WORKDIR /app/vibes/microsite-pipeline
 EXPOSE 3000
