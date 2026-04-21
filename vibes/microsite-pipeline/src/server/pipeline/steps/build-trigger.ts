@@ -20,6 +20,8 @@ export async function runBuildTrigger(ctx: JobContext): Promise<Partial<JobConte
     customer_quote_contentful_id: ctx.customer_quote_contentful_id,
     case_studies: ctx.case_studies,
     company_report: ctx.company_report,
+    cta_text: ctx.cta_text,
+    cta_url: ctx.cta_url,
   };
 
   const payload = assemblePayload(sessionLike);
