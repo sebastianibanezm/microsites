@@ -41,12 +41,15 @@ export function assemblePayload(session: Record<string, unknown>): BuildPayload 
   const makeImageIds = (
     ids: string[],
     wrapper: 'content' | 'media'
-  ): Record<string, Record<string, string>> => ({
-    position_1: { [wrapper]: ids[0] },
-    position_2: { [wrapper]: ids[1] },
-    position_3: { [wrapper]: ids[2] },
-    position_4: { [wrapper]: ids[3] },
-  });
+  ): Record<string, Record<string, string>> => {
+    const result: Record<string, Record<string, string>> = {};
+    ids.slice(0, 4).forEach((id, i) => {
+      if (id != null) {
+        result[`position_${i + 1}`] = { [wrapper]: id };
+      }
+    });
+    return result;
+  };
 
   // Build case study image_ids — emit only positions that have entries
   const caseStudies = (session.case_studies as Array<{

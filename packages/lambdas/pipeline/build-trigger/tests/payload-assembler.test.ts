@@ -127,6 +127,22 @@ describe('assemblePayload', () => {
     expect(imageIds.position_4).toEqual({ media: 'feat-img-4' });
   });
 
+  it('Features with only 2 section_images emits only position_1 and position_2', () => {
+    const session = {
+      ...mockSession,
+      section_images: {
+        ...mockSession.section_images,
+        features: ['feat-img-1', 'feat-img-2'],
+      },
+    };
+    const payload = assemblePayload(session);
+    const imageIds = payload.data[3].content.image_ids as Record<string, Record<string, string>>;
+    expect(Object.keys(imageIds)).toHaveLength(2);
+    expect(imageIds.position_1).toEqual({ media: 'feat-img-1' });
+    expect(imageIds.position_2).toEqual({ media: 'feat-img-2' });
+    expect(imageIds.position_3).toBeUndefined();
+  });
+
   // Change Management (order 6, data[4])
   it('Change Management is at payload order 6 and uses generatedSections[5]', () => {
     const payload = assemblePayload(mockSession);
