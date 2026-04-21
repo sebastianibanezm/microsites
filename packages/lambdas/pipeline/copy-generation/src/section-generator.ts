@@ -13,7 +13,6 @@ const SECTION_MANIFEST = [
   { order: 6, name: 'Change Management',      dataOnly: false, isInnovation: false },
   { order: 7, name: 'Operational Efficiency', dataOnly: false, isInnovation: false },
   { order: 8, name: 'Innovation',             dataOnly: false, isInnovation: true  },
-  { order: 9, name: 'Personas',               dataOnly: false, isInnovation: false },
 ] as const;
 
 export type SectionManifestEntry = typeof SECTION_MANIFEST[number];
