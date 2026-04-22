@@ -28,7 +28,18 @@ COPY packages/lambdas/pipeline/build-trigger/package.json \
 COPY vibes/microsite-pipeline/package.json ./vibes/microsite-pipeline/
 RUN npm ci
 
-# Stage 2 — production image
+# Stage 2 — build React client
+FROM deps AS build
+WORKDIR /app
+COPY packages/shared/src ./packages/shared/src
+COPY vibes/microsite-pipeline/src ./vibes/microsite-pipeline/src
+COPY vibes/microsite-pipeline/vite.config.ts \
+     vibes/microsite-pipeline/tsconfig.json \
+     ./vibes/microsite-pipeline/
+WORKDIR /app/vibes/microsite-pipeline
+RUN npm run build:client
+
+# Stage 3 — production image
 FROM node:20-alpine AS production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -39,6 +50,7 @@ COPY vibes/microsite-pipeline/src ./vibes/microsite-pipeline/src
 COPY vibes/microsite-pipeline/package.json \
      vibes/microsite-pipeline/tsconfig.json \
      ./vibes/microsite-pipeline/
+COPY --from=build /app/vibes/microsite-pipeline/dist ./vibes/microsite-pipeline/dist
 WORKDIR /app/vibes/microsite-pipeline
 EXPOSE 3000
 CMD ["node_modules/.bin/ts-node", "-r", "tsconfig-paths/register", "src/server/index.ts"]

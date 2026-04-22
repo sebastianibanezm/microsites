@@ -80,6 +80,10 @@ app.get('/api/logs/:jobId', (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  app.use(express.static(path.join(__dirname, '../../dist')));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(__dirname, '../../dist/index.html'));
+  });
   const port = process.env.PORT ?? 3000;
   app.listen(port, () => console.log(`microsite-pipeline vibe running on port ${port}`));
 }
