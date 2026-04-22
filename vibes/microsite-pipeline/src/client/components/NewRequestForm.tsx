@@ -56,8 +56,9 @@ export default function NewRequestForm({ onJobCreated }: Props) {
         pdf_base64,
         logo_base64,
       });
+      const submittedAccountName = accountName;
       setAccountName(''); setExecSponsor(''); setPdfFile(null); setLogoFile(null);
-      onJobCreated(job_id, accountName);
+      onJobCreated(job_id, submittedAccountName);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Unexpected error');
     } finally {
