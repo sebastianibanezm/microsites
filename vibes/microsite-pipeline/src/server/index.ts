@@ -4,6 +4,7 @@ import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { requireApiKey } from './middleware/auth';
 import { createJob, getJob } from './pipeline/airtable-jobs';
+import { getLogs } from './pipeline/log-store';
 import { runPipeline } from './pipeline/runner';
 
 export const app = express();
@@ -72,6 +73,10 @@ app.get('/api/status/:jobId', async (req, res) => {
     result_url: job.result_url ?? null,
     error: job.error ?? null,
   });
+});
+
+app.get('/api/logs/:jobId', (req, res) => {
+  res.json(getLogs(req.params.jobId));
 });
 
 if (process.env.NODE_ENV !== 'test') {
