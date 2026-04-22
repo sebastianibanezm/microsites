@@ -1,26 +1,17 @@
 import { runLogoCompositing } from '../../pipeline/steps/logo-compositing';
 
-// Real module paths resolved relative to the step file, not this test file.
-// We mock by the path Jest resolves when the step file does `import(...)`.
-const COMPOSITOR_PATH =
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/logo-compositor';
-const UPLOADER_PATH =
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/contentful-uploader';
-
 jest.mock(
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/logo-compositor',
+  '../../../lib/assets/logo-compositor',
   () => ({
     compositeLogos: jest.fn().mockResolvedValue(Buffer.from('composited-png')),
   }),
-  { virtual: true },
 );
 
 jest.mock(
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/contentful-uploader',
+  '../../../lib/assets/contentful-uploader',
   () => ({
     uploadToContentful: jest.fn().mockResolvedValue('asset-123'),
   }),
-  { virtual: true },
 );
 
 jest.mock('fs/promises', () => ({
@@ -37,10 +28,9 @@ const ctx: any = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // Reset the mock to return 'asset-123' each test
-  const { uploadToContentful } = require(UPLOADER_PATH);
+  const { uploadToContentful } = require('../../../lib/assets/contentful-uploader');
   (uploadToContentful as jest.Mock).mockResolvedValue('asset-123');
-  const { compositeLogos } = require(COMPOSITOR_PATH);
+  const { compositeLogos } = require('../../../lib/assets/logo-compositor');
   (compositeLogos as jest.Mock).mockResolvedValue(Buffer.from('composited-png'));
 });
 
@@ -54,12 +44,8 @@ it('reads logo from file path and returns logo_asset_id', async () => {
 });
 
 it('formats fileName from account_name', async () => {
-  const { uploadToContentful } = require(UPLOADER_PATH);
+  const { uploadToContentful } = require('../../../lib/assets/contentful-uploader');
   uploadToContentful.mockClear();
-  const ctx: any = {
-    job_id: 'j1', account_name: 'Acme Corp', exec_sponsor: 'Jane',
-    pdf_path: '/tmp/j1/account-plan.pdf', logo_path: '/tmp/j1/logo.png',
-  };
   process.env.CONTENTFUL_MANAGEMENT_TOKEN = 'tok';
   process.env.CONTENTFUL_SPACE_ID = 'space-id';
 

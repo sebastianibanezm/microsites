@@ -1,22 +1,18 @@
 import { runBuildTrigger } from '../../pipeline/steps/build-trigger';
 
 jest.mock(
-  '../../../../../../packages/lambdas/pipeline/build-trigger/src/payload-assembler',
+  '../../../lib/build/payload-assembler',
   () => ({
     assemblePayload: jest.fn().mockReturnValue({ workflow_type: 'abm', data: {} }),
   }),
-  { virtual: true },
 );
 
 jest.mock(
-  '../../../../../../packages/lambdas/pipeline/build-trigger/src/build-api-client',
+  '../../../lib/build/build-api-client',
   () => ({
     runBuildWithPolling: jest.fn().mockResolvedValue({ staging_url: 'https://staging.samsara.com/acme' }),
   }),
-  { virtual: true },
 );
-
-const ASSEMBLER_PATH = '../../../../../../packages/lambdas/pipeline/build-trigger/src/payload-assembler';
 
 const ctx: any = {
   job_id: 'j1', account_name: 'Acme', exec_sponsor: 'Jane', pdf_path: '', logo_path: '',
@@ -32,7 +28,7 @@ it('assembles payload and returns staging_url', async () => {
 });
 
 it('passes all ctx fields to assemblePayload', async () => {
-  const { assemblePayload } = require(ASSEMBLER_PATH);
+  const { assemblePayload } = require('../../../lib/build/payload-assembler');
   await runBuildTrigger(ctx);
   expect(assemblePayload).toHaveBeenCalledWith(
     expect.objectContaining({

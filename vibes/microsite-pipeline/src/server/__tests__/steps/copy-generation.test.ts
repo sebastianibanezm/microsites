@@ -14,8 +14,7 @@ jest.mock('@samsara-microsite/shared', () => ({
   ]),
 }));
 
-// Path must match the dynamic import string in the step implementation (6 levels up from steps/)
-jest.mock('../../../../../../packages/lambdas/pipeline/copy-generation/src/section-generator', () => ({
+jest.mock('../../../lib/copy-gen/section-generator', () => ({
   generateSection: jest.fn().mockResolvedValue({ order: 1, name: 'Hero', section: 'Hero', modular_row_id: 'mr1', content: { headline: 'Test' } }),
   SECTION_MANIFEST: [
     { order: 1, name: 'Hero',                   dataOnly: false, isInnovation: false },
@@ -28,7 +27,7 @@ jest.mock('../../../../../../packages/lambdas/pipeline/copy-generation/src/secti
     { order: 8, name: 'Innovation',             dataOnly: false, isInnovation: true  },
     { order: 9, name: 'Personas',               dataOnly: false, isInnovation: false },
   ],
-}), { virtual: true });
+}));
 
 const ctx: any = {
   job_id: 'j1',
@@ -49,6 +48,6 @@ it('generates one section per SECTION_MANIFEST entry', async () => {
 
 it('throws if a section template is missing', async () => {
   const { getSectionTemplates } = require('@samsara-microsite/shared');
-  getSectionTemplates.mockResolvedValueOnce([]); // no templates
+  getSectionTemplates.mockResolvedValueOnce([]);
   await expect(runCopyGeneration(ctx)).rejects.toThrow();
 });

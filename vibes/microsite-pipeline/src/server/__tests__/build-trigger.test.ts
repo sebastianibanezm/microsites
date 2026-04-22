@@ -1,18 +1,12 @@
 import { runBuildTrigger } from '../pipeline/steps/build-trigger';
 import type { JobContext } from '../pipeline/runner';
 
-const mockAssemblePayload = jest.fn().mockReturnValue({ data: [] });
-const mockRunBuildWithPolling = jest.fn().mockResolvedValue({ staging_url: 'https://staging.example.com' });
-
-// jest.mock paths must match the resolved absolute path since the modules exist on disk
-jest.mock(
-  '../../../../../packages/lambdas/pipeline/build-trigger/src/payload-assembler',
-  () => ({ assemblePayload: mockAssemblePayload })
-);
-jest.mock(
-  '../../../../../packages/lambdas/pipeline/build-trigger/src/build-api-client',
-  () => ({ runBuildWithPolling: mockRunBuildWithPolling })
-);
+jest.mock('../../lib/build/payload-assembler', () => ({
+  assemblePayload: jest.fn().mockReturnValue({ data: [] }),
+}));
+jest.mock('../../lib/build/build-api-client', () => ({
+  runBuildWithPolling: jest.fn().mockResolvedValue({ staging_url: 'https://staging.example.com' }),
+}));
 
 const BASE_CTX: JobContext = {
   job_id: 'j1',
@@ -27,8 +21,9 @@ const BASE_CTX: JobContext = {
 beforeEach(() => jest.clearAllMocks());
 
 it('passes cta_text and cta_url to assemblePayload in sessionLike', async () => {
+  const { assemblePayload } = require('../../lib/build/payload-assembler');
   await runBuildTrigger(BASE_CTX);
-  expect(mockAssemblePayload).toHaveBeenCalledWith(
+  expect(assemblePayload).toHaveBeenCalledWith(
     expect.objectContaining({ cta_text: 'Get a Demo', cta_url: 'https://www.samsara.com/demo' })
   );
 });

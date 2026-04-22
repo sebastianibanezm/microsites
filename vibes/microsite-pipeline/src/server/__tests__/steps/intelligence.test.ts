@@ -2,21 +2,17 @@ import { runAccountPlanAnalysis } from '../../pipeline/steps/account-plan-analys
 import { runWebResearch } from '../../pipeline/steps/web-research';
 import type { JobContext } from '../../pipeline/runner';
 
-// Mock the core Lambda modules. Paths must resolve to the same absolute path
-// that the step files resolve to at runtime.
-// Step files are at src/server/pipeline/steps/ (6 levels from monorepo root)
-// Test files are at src/server/__tests__/steps/ (also 6 levels from monorepo root)
-jest.mock('../../../../../../packages/lambdas/pipeline/intelligence/account-plan-analysis/src/plan-analyzer', () => ({
+jest.mock('../../../lib/intelligence/plan-analyzer', () => ({
   analyzePlan: jest.fn().mockResolvedValue({ account_name: 'Acme', industry: 'Logistics' }),
-}), { virtual: true });
+}));
 
-jest.mock('../../../../../../packages/lambdas/pipeline/intelligence/web-research/src/tavily-client', () => ({
+jest.mock('../../../lib/intelligence/tavily-client', () => ({
   searchTavily: jest.fn().mockResolvedValue([{ title: 'Acme News', url: 'http://x.com', content: 'content about acme' }]),
-}), { virtual: true });
+}));
 
-jest.mock('../../../../../../packages/lambdas/pipeline/intelligence/web-research/src/samsaragpt-client', () => ({
+jest.mock('../../../lib/intelligence/samsaragpt-client', () => ({
   querySamsaraGPT: jest.fn().mockResolvedValue({ samsaragpt_available: false }),
-}), { virtual: true });
+}));
 
 jest.mock('pdf-parse', () => jest.fn().mockResolvedValue({ text: 'pdf text content' }));
 jest.mock('fs/promises', () => ({

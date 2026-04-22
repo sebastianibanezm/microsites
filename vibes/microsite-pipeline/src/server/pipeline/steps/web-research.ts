@@ -1,15 +1,8 @@
 import type { JobContext } from '../runner';
-
-// Module paths are outside rootDir so we use string variables to bypass TS module resolution.
-// At runtime Node resolves them correctly; in tests they are mocked via jest.mock with { virtual: true }.
-const TAVILY_CLIENT_MODULE =
-  '../../../../../../packages/lambdas/pipeline/intelligence/web-research/src/tavily-client';
-const SAMSARAGPT_CLIENT_MODULE =
-  '../../../../../../packages/lambdas/pipeline/intelligence/web-research/src/samsaragpt-client';
+import { searchTavily } from '../../../lib/intelligence/tavily-client';
+import { querySamsaraGPT } from '../../../lib/intelligence/samsaragpt-client';
 
 export async function runWebResearch(ctx: JobContext): Promise<Partial<JobContext>> {
-  const { searchTavily } = await import(TAVILY_CLIENT_MODULE);
-
   const tavilyKey = process.env.TAVILY_API_KEY!;
   const tavilyResults = await searchTavily(ctx.account_name, tavilyKey);
 
@@ -23,7 +16,6 @@ export async function runWebResearch(ctx: JobContext): Promise<Partial<JobContex
 
   let samsaragpt_response = null;
   if (process.env.SAMSARAGPT_STUB !== 'true') {
-    const { querySamsaraGPT } = await import(SAMSARAGPT_CLIENT_MODULE);
     const raw = await querySamsaraGPT(
       ctx.account_name,
       'full account profile',

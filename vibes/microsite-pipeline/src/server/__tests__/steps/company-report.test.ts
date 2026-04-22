@@ -1,9 +1,7 @@
 import { runCompanyReport } from '../../pipeline/steps/company-report';
 import type { JobContext } from '../../pipeline/runner';
 
-// Mock path must match what the step file resolves at runtime.
-// Step: src/server/pipeline/steps/company-report.ts → ../../../../../../packages/...
-jest.mock('../../../../../../packages/lambdas/pipeline/intelligence/company-report/src/report-synthesizer', () => ({
+jest.mock('../../../lib/intelligence/report-synthesizer', () => ({
   synthesizeReport: jest.fn().mockResolvedValue({
     account_name: 'Acme',
     industry: 'Logistics',
@@ -18,7 +16,7 @@ jest.mock('../../../../../../packages/lambdas/pipeline/intelligence/company-repo
     exec_sponsor: null,
     samsaragpt_available: false,
   }),
-}), { virtual: true });
+}));
 
 const baseCtx: JobContext = {
   job_id: 'j1',
@@ -39,13 +37,12 @@ it('calls synthesizeReport and returns company_report', async () => {
 it('uses exec_sponsor hint when SamsaraGPT returns no exec_sponsor', async () => {
   const result = await runCompanyReport(baseCtx);
   const report = result.company_report as any;
-  // synthesizeReport mock returns exec_sponsor: null — should fall back to ctx.exec_sponsor
   expect(report.exec_sponsor).toBeTruthy();
   expect(report.exec_sponsor.name).toBe('Jane Doe');
 });
 
 it('preserves exec_sponsor from synthesizeReport when present', async () => {
-  const { synthesizeReport } = require('../../../../../../packages/lambdas/pipeline/intelligence/company-report/src/report-synthesizer');
+  const { synthesizeReport } = require('../../../lib/intelligence/report-synthesizer');
   synthesizeReport.mockResolvedValueOnce({
     account_name: 'Acme',
     industry: 'Logistics',
@@ -63,6 +60,5 @@ it('preserves exec_sponsor from synthesizeReport when present', async () => {
 
   const result = await runCompanyReport({ ...baseCtx, exec_sponsor: 'Jane Doe' });
   const report = result.company_report as any;
-  // SamsaraGPT result takes precedence
   expect(report.exec_sponsor.name).toBe('CEO Bob');
 });

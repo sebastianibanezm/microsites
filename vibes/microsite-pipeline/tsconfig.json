@@ -10,7 +10,7 @@
     "rootDir": "src",
     "baseUrl": ".",
     "paths": {
-      "@samsara-microsite/shared": ["../../packages/shared/src/index.ts"]
+      "@samsara-microsite/shared": ["src/lib/shared/index.ts"]
     },
     "skipLibCheck": true
   },

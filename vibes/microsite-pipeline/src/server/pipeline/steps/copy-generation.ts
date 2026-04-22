@@ -1,11 +1,8 @@
 import type { JobContext } from '../runner';
-
-const SECTION_GENERATOR_MODULE = '../../../../../../packages/lambdas/pipeline/copy-generation/src/section-generator';
+import { generateSection, SECTION_MANIFEST } from '../../../lib/copy-gen/section-generator';
+import { getSectionTemplates } from '@samsara-microsite/shared';
 
 export async function runCopyGeneration(ctx: JobContext): Promise<Partial<JobContext>> {
-  const { generateSection, SECTION_MANIFEST } = await import(SECTION_GENERATOR_MODULE);
-  const { getSectionTemplates } = await import('@samsara-microsite/shared');
-
   const report = ctx.company_report as any;
   const allTemplates = await getSectionTemplates();
   const generated_sections = [];

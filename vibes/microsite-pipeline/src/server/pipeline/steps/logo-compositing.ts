@@ -1,11 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import type { JobContext } from '../runner';
-
-const COMPOSITOR_MODULE =
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/logo-compositor';
-const UPLOADER_MODULE =
-  '../../../../../packages/lambdas/pipeline/asset-resolution/logo-compositing/src/contentful-uploader';
+import { compositeLogos } from '../../../lib/assets/logo-compositor';
+import { uploadToContentful } from '../../../lib/assets/contentful-uploader';
 
 // Canvas layout for the composited logo image
 const DIMS = {
@@ -17,16 +14,10 @@ const DIMS = {
   background: '#ffffff',
 };
 
-// Path to Samsara wordmark relative to this file at runtime
-const WORDMARK_PATH = path.resolve(
-  __dirname,
-  '../../../../../../assets/samsara-wordmark.svg',
-);
+// 4 levels up from src/server/pipeline/steps/ → vibe root, then into assets/
+const WORDMARK_PATH = path.resolve(__dirname, '../../../../assets/samsara-wordmark.svg');
 
 export async function runLogoCompositing(ctx: JobContext): Promise<Partial<JobContext>> {
-  const { compositeLogos } = await import(COMPOSITOR_MODULE);
-  const { uploadToContentful } = await import(UPLOADER_MODULE);
-
   const [samsaraSvg, companyLogo] = await Promise.all([
     fs.readFile(WORDMARK_PATH),
     fs.readFile(ctx.logo_path),

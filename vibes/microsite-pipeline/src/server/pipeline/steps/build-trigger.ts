@@ -1,14 +1,8 @@
 import type { JobContext } from '../runner';
-
-const ASSEMBLER_MODULE =
-  '../../../../../../packages/lambdas/pipeline/build-trigger/src/payload-assembler';
-const CLIENT_MODULE =
-  '../../../../../../packages/lambdas/pipeline/build-trigger/src/build-api-client';
+import { assemblePayload } from '../../../lib/build/payload-assembler';
+import { runBuildWithPolling } from '../../../lib/build/build-api-client';
 
 export async function runBuildTrigger(ctx: JobContext): Promise<Partial<JobContext>> {
-  const { assemblePayload } = await import(ASSEMBLER_MODULE);
-  const { runBuildWithPolling } = await import(CLIENT_MODULE);
-
   const sessionLike = {
     account_name: ctx.account_name,
     generated_sections: ctx.generated_sections,
