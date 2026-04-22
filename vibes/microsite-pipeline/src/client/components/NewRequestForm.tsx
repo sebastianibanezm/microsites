@@ -58,6 +58,8 @@ export default function NewRequestForm({ onJobCreated }: Props) {
       });
       const submittedAccountName = accountName;
       setAccountName(''); setExecSponsor(''); setPdfFile(null); setLogoFile(null);
+      if (pdfRef.current) pdfRef.current.value = '';
+      if (logoRef.current) logoRef.current.value = '';
       onJobCreated(job_id, submittedAccountName);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Unexpected error');
@@ -84,7 +86,7 @@ export default function NewRequestForm({ onJobCreated }: Props) {
       <div style={s.uploadRow}>
         <div style={s.group}>
           <label style={s.label}>Account Plan (PDF)</label>
-          <div style={s.zone} onClick={() => pdfRef.current?.click()}>
+          <div style={s.zone} onClick={() => pdfRef.current?.click()} tabIndex={0} role="button" aria-label="Upload account plan PDF" onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && pdfRef.current?.click()}>
             <span style={{ fontSize: 22 }}>📄</span>
             <span style={s.zoneLabel}>{pdfFile ? pdfFile.name : 'Click to upload PDF'}</span>
             <span style={s.zoneHint}>Max 20 MB</span>
@@ -94,7 +96,7 @@ export default function NewRequestForm({ onJobCreated }: Props) {
         </div>
         <div style={s.group}>
           <label style={s.label}>Logo</label>
-          <div style={s.zone} onClick={() => logoRef.current?.click()}>
+          <div style={s.zone} onClick={() => logoRef.current?.click()} tabIndex={0} role="button" aria-label="Upload logo image" onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && logoRef.current?.click()}>
             <span style={{ fontSize: 22 }}>🖼️</span>
             <span style={s.zoneLabel}>{logoFile ? logoFile.name : 'Click to upload PNG / SVG'}</span>
             <span style={s.zoneHint}>Max 5 MB</span>
@@ -103,7 +105,7 @@ export default function NewRequestForm({ onJobCreated }: Props) {
           {errors.logo && <span style={s.err}>{errors.logo}</span>}
         </div>
       </div>
-      {submitError && <div style={{ marginTop: 12, fontSize: 12, color: '#f43f5e', textAlign: 'right' }}>{submitError}</div>}
+      {submitError && <div role="alert" style={{ marginTop: 12, fontSize: 12, color: '#f43f5e', textAlign: 'right' }}>{submitError}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
         <button type="submit" style={s.btn} disabled={loading}>
           {loading ? 'Submitting…' : 'Run Pipeline →'}
