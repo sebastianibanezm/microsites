@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { updateJob, getJob } from './airtable-jobs';
+import { appendLog } from './log-store';
 import { runAccountPlanAnalysis } from './steps/account-plan-analysis';
 import { runWebResearch } from './steps/web-research';
 import { runCompanyReport } from './steps/company-report';
@@ -38,7 +39,31 @@ export interface JobContext {
 
 async function step<T>(ctx: JobContext, stepName: string, fn: () => Promise<T>): Promise<T> {
   await updateJob(ctx.job_id, { current_step: stepName });
-  return fn();
+  appendLog(ctx.job_id, {
+    step: stepName,
+    timestamp: new Date().toISOString(),
+    message: `Starting ${stepName}`,
+    level: 'info',
+  });
+  try {
+    const result = await fn();
+    appendLog(ctx.job_id, {
+      step: stepName,
+      timestamp: new Date().toISOString(),
+      message: `Completed ${stepName}`,
+      level: 'success',
+    });
+    return result;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    appendLog(ctx.job_id, {
+      step: stepName,
+      timestamp: new Date().toISOString(),
+      message: msg,
+      level: 'error',
+    });
+    throw err;
+  }
 }
 
 export async function runPipeline(ctx: JobContext): Promise<void> {

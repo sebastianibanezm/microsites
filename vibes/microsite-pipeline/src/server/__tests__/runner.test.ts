@@ -1,5 +1,6 @@
 import { runPipeline, JobContext } from '../pipeline/runner';
 import * as airtableJobs from '../pipeline/airtable-jobs';
+import { getLogs, clearLogs } from '../pipeline/log-store';
 
 jest.mock('../pipeline/airtable-jobs');
 const mockUpdateJob = airtableJobs.updateJob as jest.Mock;
@@ -25,7 +26,10 @@ const BASE_CONTEXT: JobContext = {
   logo_path: '/tmp/j1/logo.png',
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  clearLogs();
+});
 
 it('updates Airtable status to running then completed on success', async () => {
   await runPipeline({ ...BASE_CONTEXT });
@@ -76,4 +80,22 @@ it('merges cta_text and cta_url into JobContext so build-trigger receives them',
   await runPipeline({ ...BASE_CONTEXT });
   expect(capturedCtx.cta_text).toBe('Get a Demo');
   expect(capturedCtx.cta_url).toBe('https://www.samsara.com/demo');
+});
+
+it('appends info log at step start and success log at step completion', async () => {
+  await runPipeline({ ...BASE_CONTEXT });
+  const logs = getLogs('j1');
+  const webResearchLogs = logs.filter(l => l.step === 'web_research');
+  expect(webResearchLogs.some(l => l.level === 'info')).toBe(true);
+  expect(webResearchLogs.some(l => l.level === 'success')).toBe(true);
+});
+
+it('appends error log when a step throws', async () => {
+  const { runWebResearch } = require('../pipeline/steps/web-research');
+  runWebResearch.mockRejectedValueOnce(new Error('tavily timeout'));
+  await runPipeline({ ...BASE_CONTEXT });
+  const logs = getLogs('j1');
+  const errorLogs = logs.filter(l => l.level === 'error');
+  expect(errorLogs.length).toBeGreaterThan(0);
+  expect(errorLogs[0].message).toContain('tavily timeout');
 });
