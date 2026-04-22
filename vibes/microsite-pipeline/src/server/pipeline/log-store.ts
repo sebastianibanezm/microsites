@@ -18,7 +18,7 @@ export function appendLog(jobId: string, entry: LogEntry): void {
 }
 
 export function getLogs(jobId: string): LogEntry[] {
-  return store.get(jobId) ?? [];
+  return [...(store.get(jobId) ?? [])];
 }
 
 export function clearLogs(): void {
