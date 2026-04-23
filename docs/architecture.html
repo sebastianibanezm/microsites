@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microsite Pipeline — Architecture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --bg-2: #161b22;
+      --bg-3: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #7c3aed;
+      --accent-dim: #3d1a78;
+      --green: #3fb950;
+      --cyan: #39d0d8;
+      --yellow: #d29922;
+      --red: #f85149;
+      --blue: #58a6ff;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .page-header {
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 48px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .page-header p  { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .meta-pills { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.5px; }
+    .pill-purple { background: var(--accent-dim); color: #c4b5fd; border: 1px solid var(--accent); }
+    .pill-green  { background: #0d2a15; color: var(--green); border: 1px solid #238636; }
+    .pill-blue   { background: #0d1f3c; color: var(--blue); border: 1px solid #1f6feb; }
+    .pill-cyan   { background: #0d2d30; color: var(--cyan); border: 1px solid #1b6b72; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 100px);
+    }
+
+    .sidebar {
+      background: var(--bg-2);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      position: sticky;
+      top: 100px;
+      height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      color: var(--text-muted); text-transform: uppercase;
+      padding: 8px 20px 4px; margin-top: 12px;
+    }
+
+    .sidebar a {
+      display: block; padding: 5px 20px; font-size: 13px;
+      color: var(--text-muted); text-decoration: none;
+      border-left: 2px solid transparent; transition: all 0.15s;
+    }
+    .sidebar a:hover { color: var(--text); border-left-color: var(--accent); background: rgba(124,58,237,0.06); }
+
+    .content { padding: 40px 48px; max-width: 960px; }
+
+    .section { margin-bottom: 60px; scroll-margin-top: 120px; }
+
+    .section-title {
+      font-size: 20px; font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px; margin-bottom: 24px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .section-title .num {
+      background: var(--accent-dim); color: #c4b5fd;
+      font-size: 12px; font-weight: 700;
+      width: 24px; height: 24px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    h3 { font-size: 15px; font-weight: 600; color: var(--text); margin: 24px 0 10px; }
+
+    p, li { font-size: 14px; color: var(--text-muted); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    strong { color: var(--text); font-weight: 600; }
+
+    code {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 12px; background: var(--bg-3);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 1px 6px; color: #79c0ff;
+    }
+
+    pre {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 20px; overflow-x: auto; margin: 12px 0;
+    }
+    pre code { background: none; border: none; padding: 0; font-size: 13px; color: #e6edf3; }
+
+    .card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px 24px; margin-bottom: 16px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .card-badge {
+      font-size: 11px; font-weight: 600; padding: 2px 8px;
+      border-radius: 4px; display: inline-block; margin-left: 8px;
+    }
+
+    .pipeline { display: flex; flex-direction: column; gap: 0; }
+
+    .phase {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 4px;
+    }
+    .phase-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+    }
+    .phase-steps { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .step-chip { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 6px; color: #e6edf3; }
+    .step-purple { background: var(--accent-dim); border: 1px solid var(--accent); }
+    .step-blue   { background: #0d1f3c; border: 1px solid #1f6feb; }
+    .step-green  { background: #0d2a15; border: 1px solid #238636; }
+    .step-cyan   { background: #0d2d30; border: 1px solid #1b6b72; }
+    .step-yellow { background: #2d1f00; border: 1px solid #9e6a03; }
+
+    .arrow { text-align: center; color: var(--text-muted); font-size: 18px; line-height: 1; margin: 2px 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+    thead th {
+      background: var(--bg-3); color: var(--text-muted); font-weight: 600;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    .td-code { font-family: monospace; color: #79c0ff; font-size: 12px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 16px 0; }
+
+    .service-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 16px 0; }
+    .service-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .service-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .service-purpose { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+    .service-detail { font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+
+    .issue-card {
+      background: #2d1b00; border: 1px solid #9e5000;
+      border-radius: 8px; padding: 16px; margin-bottom: 12px;
+    }
+    .issue-card .title { font-size: 14px; font-weight: 600; color: #f0a830; margin-bottom: 6px; }
+    .issue-card p { font-size: 13px; color: #c9934c; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .content { padding: 24px 20px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Microsite Pipeline &mdash; Architecture Deep Dive</h1>
+  <p>Last updated: 2026-04-23 &nbsp;&middot;&nbsp; Owner: sebastian.ibanez@samsara.com &nbsp;&middot;&nbsp; Team: Growth</p>
+  <div class="meta-pills">
+    <span class="pill pill-purple">Express + React</span>
+    <span class="pill pill-blue">TypeScript strict</span>
+    <span class="pill pill-green">Anthropic Claude</span>
+    <span class="pill pill-cyan">Airtable &middot; Contentful &middot; SamsaraGPT</span>
+    <span class="pill pill-blue">vibes.samsara.com</span>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">Overview</div>
+    <a href="#overview">What it does</a>
+    <a href="#structure">File structure</a>
+    <div class="sidebar-section">API</div>
+    <a href="#api-routes">HTTP endpoints</a>
+    <a href="#auth">Authentication</a>
+    <div class="sidebar-section">Pipeline</div>
+    <a href="#pipeline-overview">Phase overview</a>
+    <a href="#intelligence">1 &middot; Intelligence</a>
+    <a href="#company-report">2 &middot; Company Report</a>
+    <a href="#asset-resolution">3 &middot; Asset Resolution</a>
+    <a href="#copy-generation">4 &middot; Copy Generation</a>
+    <a href="#image-selection">5 &middot; Image Selection</a>
+    <a href="#build-trigger">6 &middot; Build Trigger</a>
+    <div class="sidebar-section">Data</div>
+    <a href="#job-model">Job model</a>
+    <a href="#persistence">Persistence</a>
+    <a href="#types">Key types</a>
+    <div class="sidebar-section">Services</div>
+    <a href="#services">External services</a>
+    <a href="#ai-models">AI model usage</a>
+    <a href="#env-vars">Env variables</a>
+    <div class="sidebar-section">Frontend</div>
+    <a href="#ui">Dashboard UI</a>
+    <div class="sidebar-section">Ops</div>
+    <a href="#build">Build &amp; Docker</a>
+    <a href="#testing">Testing</a>
+    <a href="#known-issues">Known issues</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="overview">
+      <div class="section-title"><span class="num">01</span> What it does</div>
+      <p>
+        <strong>Microsite Pipeline</strong> is a headless REST API that generates personalized B2B marketing microsites
+        for enterprise sales accounts &mdash; end to end, without touching AWS or a legacy Lambda pipeline.
+        A sales rep submits an account plan PDF and company logo; the pipeline runs AI analysis, fetches web research,
+        resolves CMS assets, generates AI-written copy for 8 page sections, and triggers a Contentful-backed staging build.
+        The full flow takes roughly 8&ndash;10 minutes and runs asynchronously behind a fire-and-forget job API.
+      </p>
+      <p style="margin-top:12px;">
+        A lightweight React dashboard (served by the same Express process) lets the team submit jobs and watch
+        step-by-step progress in real time via a 3-second polling loop.
+      </p>
+    </div>
+
+    <div class="section" id="structure">
+      <div class="section-title"><span class="num">02</span> File structure</div>
+      <pre><code>microsite-pipeline/
+&#9500;&#9472;&#9472; src/
+&#9474;   &#9500;&#9472;&#9472; server/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; index.ts                     # Express app + route registration
+&#9474;   &#9474;   &#9500;&#9472;&#9472; middleware/auth.ts           # X-Api-Key header guard
+&#9474;   &#9474;   &#9500;&#9472;&#9472; pipeline/
+&#9474;   &#9474;       &#9500;&#9472;&#9472; runner.ts               # runPipeline(), JobContext interface
+&#9474;   &#9474;       &#9500;&#9472;&#9472; airtable-jobs.ts        # createJob / updateJob / getJob
+&#9474;   &#9474;       &#9500;&#9472;&#9472; log-store.ts            # In-memory log buffer (500 max per job)
+&#9474;   &#9474;       &#9492;&#9472;&#9472; steps/
+&#9474;   &#9474;           &#9500;&#9472;&#9472; account-plan-analysis.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; web-research.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; company-report.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; hero-image.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; exec-quote.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; customer-quote.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; case-studies.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; logo-compositing.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; cta-selection.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; copy-generation.ts
+&#9474;   &#9474;           &#9500;&#9472;&#9472; image-selection.ts
+&#9474;   &#9474;           &#9492;&#9472;&#9472; build-trigger.ts
+&#9474;   &#9500;&#9472;&#9472; client/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; main.tsx                    # Vite entry point
+&#9474;   &#9474;   &#9500;&#9472;&#9472; App.tsx                     # Root component, localStorage state
+&#9474;   &#9474;   &#9500;&#9472;&#9472; api.ts                      # Typed fetch wrappers
+&#9474;   &#9474;   &#9492;&#9472;&#9472; components/
+&#9474;   &#9474;       &#9500;&#9472;&#9472; NewRequestForm.tsx
+&#9474;   &#9474;       &#9500;&#9472;&#9472; JobsList.tsx
+&#9474;   &#9474;       &#9492;&#9472;&#9472; JobDrawer.tsx
+&#9474;   &#9492;&#9472;&#9472; lib/                            # Vendored shared library (self-contained)
+&#9474;       &#9500;&#9472;&#9472; shared/index.ts             # Re-exports types, clients, utilities
+&#9474;       &#9500;&#9472;&#9472; intelligence/               # plan-analyzer, report-synthesizer, tavily, samsaragpt clients
+&#9474;       &#9500;&#9472;&#9472; copy-gen/                   # section-generator, copy-writer, question-drafter, json-formatter
+&#9474;       &#9500;&#9472;&#9472; assets/                     # logo-compositor, contentful-uploader
+&#9474;       &#9492;&#9472;&#9472; build/                      # payload-assembler, build-api-client
+&#9500;&#9472;&#9472; assets/samsara-wordmark.svg         # Samsara brand asset for logo compositing
+&#9500;&#9472;&#9472; Dockerfile                          # 3-stage: deps &#8594; build client &#8594; production
+&#9500;&#9472;&#9472; vite.config.ts                      # React SPA build, /api proxy to :3000
+&#9500;&#9472;&#9472; tsconfig.json                       # ES2022, strict, path alias for shared lib
+&#9492;&#9472;&#9472; jest.config.js                      # Dual project: server (node) + client (jsdom)</code></pre>
+      <p style="margin-top:12px;">
+        <code>src/lib/</code> is a fully vendored copy of code previously spread across the monorepo's Lambda packages
+        and shared package, making the vibe self-contained &mdash; the Docker build context is only the vibe directory.
+      </p>
+    </div>
+
+    <div class="section" id="api-routes">
+      <div class="section-title"><span class="num">03</span> HTTP endpoints</div>
+
+      <div class="card">
+        <div class="card-title">
+          <code>GET /healthz</code>
+          <span class="card-badge" style="background:#0d2a15;color:var(--green);border:1px solid #238636;">no auth</span>
+        </div>
+        <p>ECS/ALB health check. Returns <code>{ "status": "ok" }</code> with HTTP 200. Must live at exactly <code>/healthz</code>.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <code>POST /api/run</code>
+          <span class="card-badge" style="background:var(--accent-dim);color:#c4b5fd;border:1px solid var(--accent);">X-Api-Key</span>
+          <span class="card-badge" style="background:#0d2a15;color:var(--green);border:1px solid #238636;">202 Accepted</span>
+        </div>
+        <p>Submit a new microsite generation job. Returns immediately with a <code>job_id</code>; pipeline runs async.</p>
+        <pre><code>// Request body
+{
+  account_name: string    // required
+  exec_sponsor:  string    // required &#8212; fallback exec sponsor name
+  pdf_base64:    string    // required &#8212; base64 PDF, max 20 MB decoded
+  logo_base64:   string    // required &#8212; base64 PNG/JPG, max 5 MB decoded
+  callback_url?: string    // optional &#8212; POSTed on completion or failure
+}
+
+// Response
+{ "job_id": "550e8400-e29b-..." }   // UUID</code></pre>
+        <p style="margin-top:8px;">
+          Internally: validates fields &#8594; decodes files to <code>/tmp/{job_id}/</code> &#8594; creates Airtable record
+          (status: pending) &#8594; calls <code>runPipeline()</code> with <code>.catch(()=&gt;{})</code> &#8594; returns immediately.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <code>GET /api/status/:jobId</code>
+          <span class="card-badge" style="background:var(--accent-dim);color:#c4b5fd;border:1px solid var(--accent);">X-Api-Key</span>
+        </div>
+        <p>Current job status, sourced from Airtable.</p>
+        <pre><code>{
+  job_id:       string
+  status:       "pending" | "running" | "completed" | "failed"
+  current_step: string | null
+  result_url:   string | null   // staging URL when complete
+  error:        string | null
+}</code></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <code>GET /api/logs/:jobId</code>
+          <span class="card-badge" style="background:var(--accent-dim);color:#c4b5fd;border:1px solid var(--accent);">X-Api-Key</span>
+        </div>
+        <p>Execution logs from the in-memory store. Cleared on process restart.</p>
+        <pre><code>LogEntry[] = Array&lt;{
+  step:      string
+  timestamp: string      // ISO 8601
+  message:   string
+  level:     "info" | "success" | "warn" | "error"
+}&gt;</code></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><code>GET /</code></div>
+        <p>Serves the React SPA from <code>/dist/index.html</code> (Vite build output).</p>
+      </div>
+    </div>
+
+    <div class="section" id="auth">
+      <div class="section-title"><span class="num">04</span> Authentication</div>
+      <p>
+        All <code>/api/*</code> routes are protected by <code>src/server/middleware/auth.ts</code>, which compares
+        the <code>X-Api-Key</code> request header against the <code>API_KEY</code> env var.
+        Missing or incorrect key returns a 401 JSON error. <code>/healthz</code> bypasses auth entirely.
+      </p>
+      <p style="margin-top:10px;">
+        The React dashboard reads its key from <code>import.meta.env.VITE_API_KEY</code>, injected at Vite build time.
+      </p>
+    </div>
+
+    <div class="section" id="pipeline-overview">
+      <div class="section-title"><span class="num">05</span> Pipeline phase overview</div>
+      <p style="margin-bottom:20px;">
+        <code>runPipeline(ctx: JobContext)</code> in <code>runner.ts</code> orchestrates all steps.
+        Each step is wrapped in a <code>step()</code> helper that updates <code>current_step</code> in Airtable
+        and appends to the log store. Any unhandled error sets <code>status = failed</code>, fires the callback, and halts.
+      </p>
+
+      <div class="pipeline">
+        <div class="phase">
+          <div class="phase-label">Phase 1 &mdash; Intelligence (parallel)</div>
+          <div class="phase-steps">
+            <span class="step-chip step-purple">account_plan_analysis</span>
+            <span class="step-chip step-purple">web_research</span>
+          </div>
+        </div>
+        <div class="arrow">&#8595;</div>
+        <div class="phase">
+          <div class="phase-label">Phase 2 &mdash; Company Report</div>
+          <div class="phase-steps">
+            <span class="step-chip step-blue">company_report</span>
+          </div>
+        </div>
+        <div class="arrow">&#8595;</div>
+        <div class="phase">
+          <div class="phase-label">Phase 3 &mdash; Asset Resolution (parallel, 6 steps)</div>
+          <div class="phase-steps">
+            <span class="step-chip step-cyan">hero_image</span>
+            <span class="step-chip step-cyan">exec_quote</span>
+            <span class="step-chip step-cyan">customer_quote</span>
+            <span class="step-chip step-cyan">case_studies</span>
+            <span class="step-chip step-cyan">logo_compositing</span>
+            <span class="step-chip step-cyan">cta_selection</span>
+          </div>
+        </div>
+        <div class="arrow">&#8595;</div>
+        <div class="phase">
+          <div class="phase-label">Phase 4 &mdash; Copy Generation</div>
+          <div class="phase-steps">
+            <span class="step-chip step-green">copy_generation</span>
+            <span style="font-size:12px;color:var(--text-muted);align-self:center;">8 sections &mdash; 4 AI-generated via Claude Opus 4.5</span>
+          </div>
+        </div>
+        <div class="arrow">&#8595;</div>
+        <div class="phase">
+          <div class="phase-label">Phase 5 &mdash; Image Selection</div>
+          <div class="phase-steps">
+            <span class="step-chip step-green">image_selection</span>
+            <span style="font-size:12px;color:var(--text-muted);align-self:center;">12 images across 3 section groups</span>
+          </div>
+        </div>
+        <div class="arrow">&#8595;</div>
+        <div class="phase">
+          <div class="phase-label">Phase 6 &mdash; Build Trigger</div>
+          <div class="phase-steps">
+            <span class="step-chip step-yellow">build_trigger</span>
+            <span style="font-size:12px;color:var(--text-muted);align-self:center;">POST payload &#8594; poll growth-api every 15s (max 40 polls = 10 min timeout)</span>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top:16px;">
+        After <code>build_trigger</code> resolves, <code>runner.ts</code> sets <code>status = completed</code>,
+        writes <code>result_url</code> to Airtable, fires the callback URL (if provided), and removes <code>/tmp/{job_id}/</code>.
+      </p>
+    </div>
+
+    <div class="section" id="intelligence">
+      <div class="section-title"><span class="num">06</span> Phase 1 &middot; Intelligence</div>
+
+      <h3>account_plan_analysis</h3>
+      <p>
+        Reads the uploaded PDF via <code>pdf-parse</code> (buffer &#8594; raw text), then sends the text to
+        <strong>Claude Sonnet 4.5</strong> with a structured JSON schema prompt. Max 1024 output tokens.
+      </p>
+      <pre><code>AccountPlanSummary {
+  account_name:     string
+  industry:         string
+  segment:          "Enterprise" | "Mid-Market" | "SMB"
+  region:           string
+  key_initiatives:  string[]
+  pain_points:      string[]
+  current_products: string[]
+  contract_value?:  number
+  renewal_date?:    string
+  notes:            string
+}</code></pre>
+
+      <h3>web_research</h3>
+      <p>Runs two requests:</p>
+      <ul>
+        <li><strong>Tavily</strong> &#8212; searches <code>"{accountName} industry news fleet management"</code>,
+        max 5 results, advanced depth. Formats top 3 as markdown links with 300-char content snippets.</li>
+        <li><strong>SamsaraGPT</strong> &#8212; queries <code>/api/samsaragpt/query</code> for "full account profile".
+        Skipped when <code>SAMSARAGPT_STUB=true</code>. Returns <code>null</code> if SamsaraGPT reports unavailable.</li>
+      </ul>
+    </div>
+
+    <div class="section" id="company-report">
+      <div class="section-title"><span class="num">07</span> Phase 2 &middot; Company Report</div>
+      <p>
+        Merges <code>AccountPlanSummary</code>, web research string, and SamsaraGPT response into a single
+        <code>CompanyReport</code> via <strong>Claude Sonnet 4.5</strong>.
+        Language is inferred from region: <code>Mexico</code>/<code>MX</code> &#8594; <code>es-MX</code>, else <code>en-US</code>.
+        The <code>exec_sponsor</code> from job input is used as a fallback if Claude can't resolve one from the data.
+      </p>
+      <pre><code>CompanyReport {
+  account_name:         string
+  industry:             string
+  segment:              "Enterprise" | "Mid-Market" | "SMB"
+  region:               string
+  country:              string
+  language:             "en-US" | "es-MX"
+  company_summary:      string
+  key_initiatives:      string[]
+  samsara_relevance:    string
+  account_team:         { name: string; title: string; email: string }[]
+  exec_sponsor:         { name: string; title: string } | null
+  samsaragpt_available: boolean
+}</code></pre>
+    </div>
+
+    <div class="section" id="asset-resolution">
+      <div class="section-title"><span class="num">08</span> Phase 3 &middot; Asset Resolution</div>
+      <p>Six steps run in <code>Promise.all()</code>. All resolve Contentful asset IDs or structured data wired into the build payload.</p>
+
+      <table>
+        <thead>
+          <tr><th>Step</th><th>Input</th><th>Method</th><th>Output</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>hero_image</code></td>
+            <td>industry, language</td>
+            <td>Airtable lookup via shared lib</td>
+            <td class="td-code">hero_image_contentful_id</td>
+          </tr>
+          <tr>
+            <td><code>exec_quote</code></td>
+            <td>company_report, exec_sponsor</td>
+            <td>Fetch all &#8594; Claude Sonnet 4.6 picks 1 (returns integer, 16 max tokens)</td>
+            <td class="td-code">exec_quote { text, contentful_id }</td>
+          </tr>
+          <tr>
+            <td><code>customer_quote</code></td>
+            <td>company_report</td>
+            <td>Filter by industry+segment &#8594; Claude Sonnet 4.6 picks 1</td>
+            <td class="td-code">customer_quote_contentful_id</td>
+          </tr>
+          <tr>
+            <td><code>case_studies</code></td>
+            <td>company_report</td>
+            <td>Filter by industry &#8594; Claude Sonnet 4.6 picks 3 (comma-separated numbers)</td>
+            <td class="td-code">case_studies[] (3 items)</td>
+          </tr>
+          <tr>
+            <td><code>logo_compositing</code></td>
+            <td>logo_path, account_name</td>
+            <td>Sharp composite (SVG + logo on 600&#215;200 canvas) &#8594; Contentful upload</td>
+            <td class="td-code">logo_asset_id</td>
+          </tr>
+          <tr>
+            <td><code>cta_selection</code></td>
+            <td>company_report</td>
+            <td>Fetch CTAs from Airtable &#8594; Claude Sonnet 4.6 returns JSON</td>
+            <td class="td-code">cta_text, cta_url</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Logo compositing detail</h3>
+      <p>
+        Canvas layout is hard-coded: Samsara wordmark left zone (0&ndash;280px), vertical separator at x=299,
+        company logo right zone (320&ndash;600px). Final PNG is uploaded to Contentful via a 4-step API sequence:
+        <strong>upload binary &#8594; create asset record &#8594; trigger processing &#8594; poll until status = processed</strong>.
+        Polls every 10s, max 3 retries.
+      </p>
+    </div>
+
+    <div class="section" id="copy-generation">
+      <div class="section-title"><span class="num">09</span> Phase 4 &middot; Copy Generation</div>
+      <p>
+        Generates JSON-structured copy for 8 microsite sections. Each section has a template in Airtable
+        containing a JSON schema and writing guidelines. Sections fall into two modes:
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Data-only sections (3)</div>
+          <p>Pre-resolved assets are formatted into free text and passed directly to <code>formatAsJson()</code>.
+          No LLM call for the writing step.</p>
+          <ul style="margin-top:8px;">
+            <li>Customer Quote</li>
+            <li>The Team</li>
+            <li>Case Studies</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">AI-generated sections (5)</div>
+          <p>Full sub-pipeline: <strong>draftQuestion &#8594; SamsaraGPT &#8594; writeCopy &#8594; formatAsJson</strong>.
+          All three Claude Opus 4.5 calls receive company context and target language.</p>
+          <ul style="margin-top:8px;">
+            <li>Hero</li>
+            <li>Features</li>
+            <li>Change Management</li>
+            <li>Operational Efficiency</li>
+            <li>Innovation (returns empty content)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>AI-generated section sub-steps</h3>
+      <table>
+        <thead><tr><th>Sub-step</th><th>Model</th><th>Max tokens</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>draftQuestion()</code></td>
+            <td>claude-opus-4-5</td>
+            <td>256</td>
+            <td>Draft a targeted question to send to SamsaraGPT for this section's theme</td>
+          </tr>
+          <tr>
+            <td><code>querySamsaraGPT()</code></td>
+            <td>SamsaraGPT API</td>
+            <td>&#8212;</td>
+            <td>Fetch account intelligence for this section</td>
+          </tr>
+          <tr>
+            <td><code>writeCopy()</code></td>
+            <td>claude-opus-4-5</td>
+            <td>1024</td>
+            <td>Write B2B marketing copy in target language</td>
+          </tr>
+          <tr>
+            <td><code>formatAsJson()</code></td>
+            <td>claude-opus-4-5</td>
+            <td>1024</td>
+            <td>Convert free-text to the section's JSON schema. Retries once on parse failure.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="image-selection">
+      <div class="section-title"><span class="num">10</span> Phase 5 &middot; Image Selection</div>
+      <p>
+        Selects 12 Contentful image IDs across 3 section groups (<code>features</code>, <code>change_mgmt</code>,
+        <code>ops_efficiency</code>), 4 per group. Runs 12 sequential Claude Sonnet 4.6 calls, each receiving the
+        remaining unused images plus company context and returning a single index.
+        A seen-set prevents duplicates across the 12 slots.
+      </p>
+      <pre><code>SectionImages {
+  features:       [contentful_id, contentful_id, contentful_id, contentful_id]
+  change_mgmt:    [contentful_id, contentful_id, contentful_id, contentful_id]
+  ops_efficiency: [contentful_id, contentful_id, contentful_id, contentful_id]
+}</code></pre>
+    </div>
+
+    <div class="section" id="build-trigger">
+      <div class="section-title"><span class="num">11</span> Phase 6 &middot; Build Trigger</div>
+      <p>
+        <code>payload-assembler.ts</code> converts the full <code>JobContext</code> into a <code>BuildPayload</code>
+        matching the growth build API's schema (9 sections, specific image wrapper format).
+        Section order 5 is skipped &mdash; the build API schema has no section 5. Hero section merges the CTA if present.
+      </p>
+      <p style="margin-top:10px;">
+        The assembled payload is POST'd to <code>growth-api.samsara-staging.com/ai/contentful/builds</code>.
+        The step then polls <code>GET /ai/contentful/builds/{job_id}</code> every <strong>15 seconds</strong>,
+        up to <strong>40 polls (10-minute timeout)</strong>.
+      </p>
+      <pre><code>// Build API polling response
+{
+  status:       "pending" | "building" | "complete" | "failed"
+  staging_url?: string    // e.g. https://acme.samsara-staging.com
+  error?:       string
+}</code></pre>
+    </div>
+
+    <div class="section" id="job-model">
+      <div class="section-title"><span class="num">12</span> Job model</div>
+      <pre><code>// runner.ts &#8212; accumulated incrementally as pipeline steps complete
+interface JobContext {
+  // Inputs
+  job_id:        string
+  account_name:  string
+  exec_sponsor:  string
+  pdf_path:      string       // /tmp/{job_id}/account-plan.pdf
+  logo_path:     string       // /tmp/{job_id}/logo.png
+  callback_url?: string
+
+  // Phase 1
+  account_plan_summary?:  AccountPlanSummary
+  web_research_summary?:  string
+  samsaragpt_response?:   SamsaraGPTResponse | null
+
+  // Phase 2
+  company_report?: CompanyReport
+
+  // Phase 3
+  hero_image_contentful_id?:     string
+  exec_quote?:                   { text: string; contentful_id: string }
+  customer_quote_contentful_id?: string
+  case_studies?:                 CaseStudy[]
+  logo_asset_id?:                string
+  cta_text?:                     string
+  cta_url?:                      string
+
+  // Phase 4
+  generated_sections?: GeneratedSection[]
+
+  // Phase 5
+  section_images?: SectionImages
+
+  // Phase 6
+  staging_url?: string
+}</code></pre>
+    </div>
+
+    <div class="section" id="persistence">
+      <div class="section-title"><span class="num">13</span> Persistence</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Airtable &mdash; Job state</div>
+          <p>Primary persistence. Table ID: <code>tblkjWVD8uxnrJ6mj</code></p>
+          <p style="margin-top:8px;">Fields: <code>job_id</code>, <code>status</code>, <code>current_step</code>,
+          <code>account_name</code>, <code>exec_sponsor</code>, <code>result_url</code>,
+          <code>error</code>, <code>callback_url</code>, <code>created_at</code></p>
+          <p style="margin-top:8px;">Survives process restarts. Source of truth for <code>GET /api/status</code>.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">In-memory &mdash; Logs</div>
+          <p><code>Map&lt;jobId, LogEntry[]&gt;</code> in <code>log-store.ts</code>.</p>
+          <p style="margin-top:8px;">Max 500 entries per job. Cleared on ECS task restart.
+          If the task is replaced mid-job, logs are lost but Airtable status is preserved.</p>
+        </div>
+      </div>
+
+      <h3>Temp file lifecycle</h3>
+      <p>
+        On job start, <code>/tmp/{job_id}/</code> is created with <code>account-plan.pdf</code> and <code>logo.png</code>.
+        The directory is deleted in the <code>finally</code> block of <code>runPipeline()</code>, on both success and failure.
+      </p>
+    </div>
+
+    <div class="section" id="types">
+      <div class="section-title"><span class="num">14</span> Key types</div>
+      <p>Shared types live in <code>src/lib/shared/</code> (vendored from <code>packages/shared/src/</code> in the monorepo).</p>
+      <pre><code>type JobStatus = "pending" | "running" | "completed" | "failed"
+
+interface CaseStudy {
+  company:            string
+  industry:           string
+  segment:            string
+  metric_snippet:     string
+  hero_contentful_id: string
+  stat_contentful_id: string
+  logo_contentful_id: string
+}
+
+interface GeneratedSection {
+  order:   number                       // 1&#8211;8
+  name:    string
+  content: Record&lt;string, unknown&gt;      // matches section Airtable JSON schema
+}
+
+interface SectionImages {
+  features:       string[]    // 4 Contentful IDs
+  change_mgmt:    string[]    // 4 Contentful IDs
+  ops_efficiency: string[]    // 4 Contentful IDs
+}</code></pre>
+    </div>
+
+    <div class="section" id="services">
+      <div class="section-title"><span class="num">15</span> External services</div>
+
+      <div class="service-grid">
+        <div class="service-card">
+          <div class="service-name">Anthropic Claude API</div>
+          <div class="service-purpose">AI reasoning, copy writing, asset selection</div>
+          <div class="service-detail">
+            SDK: <code>@anthropic-ai/sdk@0.39.0</code><br>
+            Auth: <code>ANTHROPIC_API_KEY</code> or AWS Secrets Manager<br>
+            No retries / no backoff in code
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">SamsaraGPT</div>
+          <div class="service-purpose">Internal account intelligence</div>
+          <div class="service-detail">
+            Endpoint: <code>SAMSARAGPT_API_URL</code><br>
+            Auth: Bearer via Secrets Manager<br>
+            Timeout: 30s (AbortController)<br>
+            Stub mode: <code>SAMSARAGPT_STUB=true</code>
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">Tavily Search</div>
+          <div class="service-purpose">Public web research on target company</div>
+          <div class="service-detail">
+            Host: <code>api.tavily.com</code><br>
+            Query: "{account} industry news fleet management"<br>
+            5 results max, advanced depth<br>
+            Auth: Bearer <code>TAVILY_API_KEY</code>
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">Airtable</div>
+          <div class="service-purpose">Job persistence + all asset records</div>
+          <div class="service-detail">
+            Base: <code>AIRTABLE_BASE_ID</code><br>
+            Tables: jobs, CTAs, images, quotes,<br>
+            case studies, section templates<br>
+            Auth: <code>AIRTABLE_API_KEY</code>
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">Contentful CMS</div>
+          <div class="service-purpose">Host generated logo + brand assets</div>
+          <div class="service-detail">
+            4-step: upload &#8594; create asset &#8594; process &#8594; poll<br>
+            Space: <code>CONTENTFUL_SPACE_ID</code><br>
+            Auth: <code>CONTENTFUL_MANAGEMENT_TOKEN</code>
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">Growth Build API</div>
+          <div class="service-purpose">Trigger Contentful microsite build</div>
+          <div class="service-detail">
+            Host: <code>growth-api.samsara-staging.com</code><br>
+            POST /ai/contentful/builds<br>
+            Poll 15s &#215; 40 (10 min max)<br>
+            Auth: Bearer <code>SAMSARA_BUILD_API_TOKEN</code>
+          </div>
+        </div>
+        <div class="service-card">
+          <div class="service-name">AWS Secrets Manager</div>
+          <div class="service-purpose">Runtime secret retrieval (production path)</div>
+          <div class="service-detail">
+            SDK: <code>@aws-sdk/client-secrets-manager</code><br>
+            Keys: <code>microsite/anthropic</code>,<br>
+            <code>microsite/samsaragpt</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="ai-models">
+      <div class="section-title"><span class="num">16</span> AI model usage</div>
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Used for</th><th>Max tokens</th><th>Calls per job (approx)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>claude-sonnet-4-5</code></td>
+            <td>Account plan analysis, company report synthesis</td>
+            <td>1024</td>
+            <td>2</td>
+          </tr>
+          <tr>
+            <td><code>claude-sonnet-4-6</code></td>
+            <td>Quote / case study / image / CTA selection (returns a number or short JSON)</td>
+            <td>8&#8211;32</td>
+            <td>~13</td>
+          </tr>
+          <tr>
+            <td><code>claude-opus-4-5</code></td>
+            <td>Question drafting, copy writing, JSON formatting (3 calls per AI section)</td>
+            <td>256&#8211;1024</td>
+            <td>~15</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px;">
+        <strong>Total: ~30 Claude calls per job.</strong> No batching, no caching, no rate-limit retry logic currently.
+      </p>
+    </div>
+
+    <div class="section" id="env-vars">
+      <div class="section-title"><span class="num">17</span> Environment variables</div>
+      <table>
+        <thead><tr><th>Variable</th><th>Required</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="td-code">API_KEY</td><td>Yes</td><td>X-Api-Key secret for all /api routes</td></tr>
+          <tr><td class="td-code">ANTHROPIC_API_KEY</td><td>Yes*</td><td>Claude API. Falls back to Secrets Manager in prod.</td></tr>
+          <tr><td class="td-code">AIRTABLE_API_KEY</td><td>Yes</td><td>Airtable REST access</td></tr>
+          <tr><td class="td-code">AIRTABLE_BASE_ID</td><td>Yes</td><td>Airtable base ID</td></tr>
+          <tr><td class="td-code">TAVILY_API_KEY</td><td>Yes</td><td>Tavily search API key</td></tr>
+          <tr><td class="td-code">SAMSARAGPT_API_KEY</td><td>Yes</td><td>SamsaraGPT bearer token</td></tr>
+          <tr><td class="td-code">SAMSARAGPT_API_URL</td><td>Yes</td><td>SamsaraGPT base URL</td></tr>
+          <tr><td class="td-code">SAMSARAGPT_STUB</td><td>No</td><td>Set <code>"true"</code> to skip all SamsaraGPT calls</td></tr>
+          <tr><td class="td-code">SAMSARA_BUILD_API_TOKEN</td><td>Yes</td><td>Growth build API bearer token</td></tr>
+          <tr><td class="td-code">CONTENTFUL_SPACE_ID</td><td>Yes</td><td>Contentful space for asset uploads</td></tr>
+          <tr><td class="td-code">CONTENTFUL_MANAGEMENT_TOKEN</td><td>Yes</td><td>Contentful management API token</td></tr>
+          <tr><td class="td-code">PORT</td><td>No</td><td>Express port (default: 3000)</td></tr>
+          <tr><td class="td-code">VITE_API_KEY</td><td>Client only</td><td>Injected at Vite build time for dashboard requests</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="ui">
+      <div class="section-title"><span class="num">18</span> Dashboard UI</div>
+      <p>
+        React 18 SPA served from <code>/dist/index.html</code>. No component library &mdash;
+        all inline styles with a dark purple theme. Vite dev mode proxies <code>/api</code> to <code>localhost:3000</code>.
+      </p>
+
+      <div class="grid-3" style="margin-top:16px;">
+        <div class="card">
+          <div class="card-title">NewRequestForm</div>
+          <p>Account Name, Exec Sponsor, PDF upload (20 MB limit), Logo upload (5 MB limit).
+          Validates all fields before submit. Converts files to base64. Shows per-field and submit errors.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">JobsList</div>
+          <p>Polls <code>GET /api/status</code> every 3s for all running jobs. Color-coded status dots.
+          Hides jobs after 3 failed consecutive polls. Job IDs persisted in localStorage (max 50).</p>
+        </div>
+        <div class="card">
+          <div class="card-title">JobDrawer</div>
+          <p>420px fixed right panel. Step groups with done/running/failed/pending icons.
+          Expandable log groups. "View Microsite" link on completion. Polls every 3s, stops on terminal status.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="build">
+      <div class="section-title"><span class="num">19</span> Build &amp; Docker</div>
+
+      <h3>Dockerfile (3 stages)</h3>
+      <pre><code>FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci                             # all deps including devDeps (Vite needs them)
+
+FROM deps AS build
+COPY . .
+RUN npm run build:client               # Vite &#8594; /app/dist
+
+FROM node:20-alpine AS production
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev                  # prod deps only
+COPY src ./src
+COPY tsconfig.json ./
+COPY assets ./assets
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+CMD ["node_modules/.bin/ts-node", "-r", "tsconfig-paths/register", "src/server/index.ts"]</code></pre>
+
+      <div class="issue-card" style="margin-top:16px;">
+        <div class="title">Active blocker: EBADPLATFORM on npm ci (Linux x64)</div>
+        <p>
+          The lockfile was generated on macOS and contains platform-specific esbuild binaries
+          (e.g. <code>@esbuild/aix-ppc64</code>). Docker builds on Linux x64 fail because <code>npm ci</code>
+          attempts to install every locked package including ones for other architectures.
+          Fix: regenerate lockfile inside a Linux container, or switch to <code>npm install</code>
+          (with <code>--legacy-bundling</code> or a <code>.npmrc</code> override) in the Dockerfile.
+        </p>
+      </div>
+
+      <h3>npm scripts</h3>
+      <table>
+        <thead><tr><th>Script</th><th>Command</th></tr></thead>
+        <tbody>
+          <tr><td class="td-code">start</td><td>ts-node -r tsconfig-paths/register src/server/index.ts</td></tr>
+          <tr><td class="td-code">dev</td><td>ts-node-dev --respawn src/server/index.ts</td></tr>
+          <tr><td class="td-code">dev:client</td><td>vite (from src/client/)</td></tr>
+          <tr><td class="td-code">build:client</td><td>vite build &#8594; dist/</td></tr>
+          <tr><td class="td-code">test</td><td>jest (dual project config)</td></tr>
+          <tr><td class="td-code">typecheck</td><td>tsc --noEmit</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="testing">
+      <div class="section-title"><span class="num">20</span> Testing</div>
+      <p>
+        Jest with two project configs in <code>jest.config.js</code>:
+        <strong>server</strong> (<code>testEnvironment: node</code>) and
+        <strong>client</strong> (<code>testEnvironment: jsdom</code>, with <code>@testing-library/jest-dom</code>).
+        All test mocks reference <code>src/lib/...</code> paths directly (no virtual mocks).
+      </p>
+
+      <table style="margin-top:16px;">
+        <thead><tr><th>Test file</th><th>Covers</th></tr></thead>
+        <tbody>
+          <tr><td class="td-code">server.test.ts</td><td>Route validation, file size limits, auth middleware</td></tr>
+          <tr><td class="td-code">runner.test.ts</td><td>Pipeline orchestration, step ordering, error propagation</td></tr>
+          <tr><td class="td-code">airtable-jobs.test.ts</td><td>createJob / updateJob / getJob CRUD against mocked Airtable</td></tr>
+          <tr><td class="td-code">log-store.test.ts</td><td>append, 500-entry cap, per-job isolation</td></tr>
+          <tr><td class="td-code">build-trigger.test.ts</td><td>Payload assembly, build API polling, 10-min timeout</td></tr>
+          <tr><td class="td-code">cta-selection.test.ts</td><td>Airtable CTA query, Claude integration</td></tr>
+          <tr><td class="td-code">steps/intelligence.test.ts</td><td>PDF parse, Tavily, SamsaraGPT stub mode</td></tr>
+          <tr><td class="td-code">steps/logo-compositing.test.ts</td><td>SVG + logo composite, Contentful upload sequence</td></tr>
+          <tr><td class="td-code">NewRequestForm.test.tsx</td><td>Form validation, file size errors, submit flow</td></tr>
+          <tr><td class="td-code">JobsList.test.tsx</td><td>3s polling, status indicators, localStorage persistence</td></tr>
+          <tr><td class="td-code">JobDrawer.test.tsx</td><td>Step progress icons, log groups, completion link</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="known-issues">
+      <div class="section-title"><span class="num">21</span> Known issues &amp; gaps</div>
+
+      <div class="issue-card">
+        <div class="title">Docker EBADPLATFORM &mdash; npm ci fails on Linux x64 (active blocker)</div>
+        <p>
+          Lockfile generated on macOS includes platform-specific esbuild binaries for non-Linux architectures.
+          <code>npm ci</code> on Linux x64 fails with <code>EBADPLATFORM</code>.
+          Requires lockfile regeneration inside a Linux container or switching to <code>npm install</code> in Dockerfile.
+        </p>
+      </div>
+
+      <div class="issue-card">
+        <div class="title">Logs lost on ECS task restart</div>
+        <p>
+          <code>log-store.ts</code> is in-memory only. If the ECS task is replaced mid-job,
+          all log entries are lost. Job status in Airtable survives but the UI drawer shows empty logs.
+        </p>
+      </div>
+
+      <div class="issue-card">
+        <div class="title">No rate-limit handling for Claude API</div>
+        <p>
+          ~30 Claude calls per job, including 12 sequential calls in image selection.
+          No exponential backoff or retry logic. A rate-limit 429 will fail the job outright.
+        </p>
+      </div>
+
+      <div class="issue-card">
+        <div class="title">Fire-and-forget error swallowing</div>
+        <p>
+          <code>runPipeline().catch(()=&gt;{})</code> in the route handler silently swallows
+          any rejection that escapes the pipeline's own try/catch. A top-level crash (e.g. OOM before step 1)
+          would be invisible in logs.
+        </p>
+      </div>
+
+      <div class="issue-card">
+        <div class="title">@aws-sdk/client-s3 imported but unused</div>
+        <p>
+          S3 SDK is in <code>dependencies</code> and imported by shared library code but no step
+          currently uploads to S3. Adds ~2 MB to the production bundle.
+        </p>
+      </div>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>
