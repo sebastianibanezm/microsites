@@ -28,14 +28,14 @@ describe('getLogs', () => {
     expect(getLogs('j2')).toHaveLength(1);
   });
 
-  it('caps per-job entries at 500, dropping oldest', () => {
-    for (let i = 0; i < 501; i++) {
+  it('caps per-job entries at 2000, dropping oldest', () => {
+    for (let i = 0; i < 2001; i++) {
       appendLog('j1', { step: 'copy_generation', timestamp: '2026-04-22T09:00:00Z', message: `msg-${i}`, level: 'info' });
     }
     const logs = getLogs('j1');
-    expect(logs).toHaveLength(500);
+    expect(logs).toHaveLength(2000);
     expect(logs[0].message).toBe('msg-1');
-    expect(logs[499].message).toBe('msg-500');
+    expect(logs[1999].message).toBe('msg-2000');
   });
 });
 

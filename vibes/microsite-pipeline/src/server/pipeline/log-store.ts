@@ -9,7 +9,7 @@ export interface LogEntry {
 
 export type StepLogger = (level: LogLevel, message: string) => void;
 
-const MAX_ENTRIES = 500;
+const MAX_ENTRIES = 2000;
 const store = new Map<string, LogEntry[]>();
 
 export function appendLog(jobId: string, entry: LogEntry): void {
