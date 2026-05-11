@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { getImageBank } from '@samsara-microsite/shared';
 
 const SECTION_GROUPS = [
@@ -8,7 +9,7 @@ const SECTION_GROUPS = [
   { group: 'ops_efficiency' }, { group: 'ops_efficiency' }, { group: 'ops_efficiency' }, { group: 'ops_efficiency' },
 ] as const;
 
-export async function runImageSelection(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runImageSelection(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const imageBank = await getImageBank();
   const report = ctx.company_report as Record<string, unknown>;
   const anthropic = new Anthropic();

@@ -1,8 +1,9 @@
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { generateSection, SECTION_MANIFEST } from '../../../lib/copy-gen/section-generator';
 import { getSectionTemplates } from '@samsara-microsite/shared';
 
-export async function runCopyGeneration(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runCopyGeneration(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const report = ctx.company_report as any;
   const allTemplates = await getSectionTemplates();
   const generated_sections = [];

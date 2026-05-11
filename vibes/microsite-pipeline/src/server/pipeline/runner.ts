@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { updateJob, getJob } from './airtable-jobs';
-import { appendLog } from './log-store';
+import { appendLog, StepLogger } from './log-store';
 import { runAccountPlanAnalysis } from './steps/account-plan-analysis';
 import { runWebResearch } from './steps/web-research';
 import { runCompanyReport } from './steps/company-report';
@@ -37,31 +37,18 @@ export interface JobContext {
   staging_url?: string;
 }
 
-async function step<T>(ctx: JobContext, stepName: string, fn: () => Promise<T>): Promise<T> {
+async function step<T>(ctx: JobContext, stepName: string, fn: (log: StepLogger) => Promise<T>): Promise<T> {
+  const log: StepLogger = (level, message) =>
+    appendLog(ctx.job_id, { step: stepName, timestamp: new Date().toISOString(), message, level });
   await updateJob(ctx.job_id, { current_step: stepName });
-  appendLog(ctx.job_id, {
-    step: stepName,
-    timestamp: new Date().toISOString(),
-    message: `Starting ${stepName}`,
-    level: 'info',
-  });
+  log('info', `Starting ${stepName}`);
   try {
-    const result = await fn();
-    appendLog(ctx.job_id, {
-      step: stepName,
-      timestamp: new Date().toISOString(),
-      message: `Completed ${stepName}`,
-      level: 'success',
-    });
+    const result = await fn(log);
+    log('success', `Completed ${stepName}`);
     return result;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    appendLog(ctx.job_id, {
-      step: stepName,
-      timestamp: new Date().toISOString(),
-      message: msg,
-      level: 'error',
-    });
+    log('error', msg);
     throw err;
   }
 }
@@ -71,26 +58,26 @@ export async function runPipeline(ctx: JobContext): Promise<void> {
 
   try {
     const [intelligenceA, intelligenceB] = await Promise.all([
-      step(ctx, 'account_plan_analysis', () => runAccountPlanAnalysis(ctx)),
-      step(ctx, 'web_research', () => runWebResearch(ctx)),
+      step(ctx, 'account_plan_analysis', (log) => runAccountPlanAnalysis(ctx, log)),
+      step(ctx, 'web_research', (log) => runWebResearch(ctx, log)),
     ]);
     Object.assign(ctx, intelligenceA, intelligenceB);
 
-    Object.assign(ctx, await step(ctx, 'company_report', () => runCompanyReport(ctx)));
+    Object.assign(ctx, await step(ctx, 'company_report', (log) => runCompanyReport(ctx, log)));
 
     const assetResults = await Promise.all([
-      step(ctx, 'hero_image', () => runHeroImage(ctx)),
-      step(ctx, 'exec_quote', () => runExecQuote(ctx)),
-      step(ctx, 'customer_quote', () => runCustomerQuote(ctx)),
-      step(ctx, 'case_studies', () => runCaseStudies(ctx)),
-      step(ctx, 'logo_compositing', () => runLogoCompositing(ctx)),
-      step(ctx, 'cta_selection', () => runCtaSelection(ctx)),
+      step(ctx, 'hero_image', (log) => runHeroImage(ctx, log)),
+      step(ctx, 'exec_quote', (log) => runExecQuote(ctx, log)),
+      step(ctx, 'customer_quote', (log) => runCustomerQuote(ctx, log)),
+      step(ctx, 'case_studies', (log) => runCaseStudies(ctx, log)),
+      step(ctx, 'logo_compositing', (log) => runLogoCompositing(ctx, log)),
+      step(ctx, 'cta_selection', (log) => runCtaSelection(ctx, log)),
     ]);
     for (const result of assetResults) Object.assign(ctx, result);
 
-    Object.assign(ctx, await step(ctx, 'copy_generation', () => runCopyGeneration(ctx)));
-    Object.assign(ctx, await step(ctx, 'image_selection', () => runImageSelection(ctx)));
-    Object.assign(ctx, await step(ctx, 'build_trigger', () => runBuildTrigger(ctx)));
+    Object.assign(ctx, await step(ctx, 'copy_generation', (log) => runCopyGeneration(ctx, log)));
+    Object.assign(ctx, await step(ctx, 'image_selection', (log) => runImageSelection(ctx, log)));
+    Object.assign(ctx, await step(ctx, 'build_trigger', (log) => runBuildTrigger(ctx, log)));
 
     await updateJob(ctx.job_id, { status: 'completed', result_url: ctx.staging_url });
 

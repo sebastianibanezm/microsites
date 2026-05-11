@@ -1,6 +1,7 @@
 import Airtable from 'airtable';
 import Anthropic from '@anthropic-ai/sdk';
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { CompanyReport } from '@samsara-microsite/shared';
 
 const CTA_TABLE_ID = 'tblOO4uMsKOxhbLvS';
@@ -27,7 +28,7 @@ async function fetchCtas(): Promise<CtaRecord[]> {
     }));
 }
 
-export async function runCtaSelection(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runCtaSelection(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const ctas = await fetchCtas();
   if (ctas.length === 0) {
     throw new Error('no valid CTAs found after filtering blank fields');

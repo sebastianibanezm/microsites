@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { getQuotes } from '@samsara-microsite/shared';
 
-export async function runCustomerQuote(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runCustomerQuote(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const report = ctx.company_report as any;
   const allQuotes = await getQuotes();
   let candidates = allQuotes.filter(

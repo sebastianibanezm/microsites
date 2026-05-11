@@ -1,8 +1,9 @@
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { assemblePayload } from '../../../lib/build/payload-assembler';
 import { runBuildWithPolling } from '../../../lib/build/build-api-client';
 
-export async function runBuildTrigger(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runBuildTrigger(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const sessionLike = {
     account_name: ctx.account_name,
     generated_sections: ctx.generated_sections,

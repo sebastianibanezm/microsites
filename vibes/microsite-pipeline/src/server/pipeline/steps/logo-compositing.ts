@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { compositeLogos } from '../../../lib/assets/logo-compositor';
 import { uploadToContentful } from '../../../lib/assets/contentful-uploader';
 
@@ -17,7 +18,7 @@ const DIMS = {
 // 4 levels up from src/server/pipeline/steps/ → vibe root, then into assets/
 const WORDMARK_PATH = path.resolve(__dirname, '../../../../assets/samsara-wordmark.svg');
 
-export async function runLogoCompositing(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runLogoCompositing(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const [samsaraSvg, companyLogo] = await Promise.all([
     fs.readFile(WORDMARK_PATH),
     fs.readFile(ctx.logo_path),

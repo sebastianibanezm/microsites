@@ -1,8 +1,9 @@
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import type { AccountPlanSummary, SamsaraGPTResponse } from '@samsara-microsite/shared';
 import { synthesizeReport } from '../../../lib/intelligence/report-synthesizer';
 
-export async function runCompanyReport(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runCompanyReport(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const company_report = await synthesizeReport(
     ctx.account_plan_summary as AccountPlanSummary,
     ctx.samsaragpt_response as SamsaraGPTResponse | null,

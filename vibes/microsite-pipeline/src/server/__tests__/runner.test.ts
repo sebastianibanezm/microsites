@@ -99,3 +99,29 @@ it('appends error log when a step throws', async () => {
   expect(errorLogs.length).toBeGreaterThan(0);
   expect(errorLogs[0].message).toContain('tavily timeout');
 });
+
+it('passes a log function to each step function', async () => {
+  const { runAccountPlanAnalysis } = require('../pipeline/steps/account-plan-analysis');
+  let receivedLog: unknown;
+  runAccountPlanAnalysis.mockImplementationOnce(async (_ctx: unknown, log: unknown) => {
+    receivedLog = log;
+    return { account_plan_summary: { account_name: 'Acme' } };
+  });
+  await runPipeline({ ...BASE_CONTEXT });
+  expect(typeof receivedLog).toBe('function');
+});
+
+it('log function writes to log-store with correct step name', async () => {
+  const { runAccountPlanAnalysis } = require('../pipeline/steps/account-plan-analysis');
+  runAccountPlanAnalysis.mockImplementationOnce(async (_ctx: unknown, log: (level: string, msg: string) => void) => {
+    log('info', 'reading pdf bytes');
+    return { account_plan_summary: { account_name: 'Acme' } };
+  });
+  clearLogs();
+  await runPipeline({ ...BASE_CONTEXT });
+  const logs = getLogs('j1');
+  const entry = logs.find(l => l.message === 'reading pdf bytes');
+  expect(entry).toBeDefined();
+  expect(entry?.step).toBe('account_plan_analysis');
+  expect(entry?.level).toBe('info');
+});

@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { getExecutiveQuotes } from '@samsara-microsite/shared';
 
-export async function runExecQuote(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runExecQuote(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const report = ctx.company_report as any;
   const resolvedSponsorName = report.exec_sponsor?.name ?? ctx.exec_sponsor;
   const quotes = await getExecutiveQuotes();

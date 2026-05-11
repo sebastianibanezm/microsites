@@ -1,8 +1,9 @@
 import type { JobContext } from '../runner';
+import type { StepLogger } from '../log-store';
 import { searchTavily } from '../../../lib/intelligence/tavily-client';
 import { querySamsaraGPT } from '../../../lib/intelligence/samsaragpt-client';
 
-export async function runWebResearch(ctx: JobContext): Promise<Partial<JobContext>> {
+export async function runWebResearch(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
   const tavilyKey = process.env.TAVILY_API_KEY!;
   const tavilyResults = await searchTavily(ctx.account_name, tavilyKey);
 
