@@ -37,24 +37,26 @@ const ctx: any = {
   },
 };
 
+const noop = () => {};
+
 it('runHeroImage returns hero_image_contentful_id', async () => {
-  const result = await runHeroImage(ctx);
+  const result = await runHeroImage(ctx, noop);
   expect(result.hero_image_contentful_id).toBe('hero-1');
 });
 
 it('runExecQuote returns exec_quote with text and contentful_id', async () => {
-  const result = await runExecQuote(ctx);
+  const result = await runExecQuote(ctx, noop);
   expect(result.exec_quote).toBeDefined();
   expect(result.exec_quote!.text).toBeTruthy();
   expect(result.exec_quote!.contentful_id).toBeTruthy();
 });
 
 it('runCustomerQuote returns customer_quote_contentful_id', async () => {
-  const result = await runCustomerQuote(ctx);
+  const result = await runCustomerQuote(ctx, noop);
   expect(result.customer_quote_contentful_id).toBeTruthy();
 });
 
 it('runCaseStudies returns case_studies array', async () => {
-  const result = await runCaseStudies(ctx);
+  const result = await runCaseStudies(ctx, noop);
   expect(Array.isArray(result.case_studies)).toBe(true);
 });

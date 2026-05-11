@@ -29,13 +29,15 @@ const baseCtx: JobContext = {
   samsaragpt_response: null,
 };
 
+const noop = () => {};
+
 it('calls synthesizeReport and returns company_report', async () => {
-  const result = await runCompanyReport(baseCtx);
+  const result = await runCompanyReport(baseCtx, noop);
   expect(result.company_report).toBeDefined();
 });
 
 it('uses exec_sponsor hint when SamsaraGPT returns no exec_sponsor', async () => {
-  const result = await runCompanyReport(baseCtx);
+  const result = await runCompanyReport(baseCtx, noop);
   const report = result.company_report as any;
   expect(report.exec_sponsor).toBeTruthy();
   expect(report.exec_sponsor.name).toBe('Jane Doe');
@@ -58,7 +60,7 @@ it('preserves exec_sponsor from synthesizeReport when present', async () => {
     samsaragpt_available: true,
   });
 
-  const result = await runCompanyReport({ ...baseCtx, exec_sponsor: 'Jane Doe' });
+  const result = await runCompanyReport({ ...baseCtx, exec_sponsor: 'Jane Doe' }, noop);
   const report = result.company_report as any;
   expect(report.exec_sponsor.name).toBe('CEO Bob');
 });

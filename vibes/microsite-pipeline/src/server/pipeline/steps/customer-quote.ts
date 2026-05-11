@@ -3,9 +3,10 @@ import type { JobContext } from '../runner';
 import type { StepLogger } from '../log-store';
 import { getQuotes } from '@samsara-microsite/shared';
 
-export async function runCustomerQuote(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
+export async function runCustomerQuote(ctx: JobContext, log: StepLogger): Promise<Partial<JobContext>> {
   const report = ctx.company_report as any;
-  const allQuotes = await getQuotes();
+  log('info', 'Fetching customer quotes from Airtable');
+  const allQuotes = await getQuotes(log);
   let candidates = allQuotes.filter(
     (q: any) =>
       q.industry?.toLowerCase() === report.industry?.toLowerCase() &&
@@ -13,6 +14,7 @@ export async function runCustomerQuote(ctx: JobContext, _log: StepLogger): Promi
   );
   if (candidates.length === 0) candidates = allQuotes;
   if (candidates.length === 0) throw new Error('No customer quotes in Airtable');
+  log('info', `${candidates.length} candidate quotes — selecting best match`);
 
   const anthropic = new Anthropic();
   const quotesText = candidates
@@ -28,5 +30,7 @@ export async function runCustomerQuote(ctx: JobContext, _log: StepLogger): Promi
   });
   const idx = parseInt((response.content[0] as any).text.trim(), 10) - 1;
   const chosen = candidates[Math.max(0, Math.min(idx, candidates.length - 1))] as any;
-  return { customer_quote_contentful_id: chosen.entry_id_prod ?? chosen.contentful_id ?? '' };
+  const contentfulId = chosen.entry_id_prod ?? chosen.contentful_id ?? '';
+  log('info', `Customer quote selected — contentful id: ${contentfulId}`);
+  return { customer_quote_contentful_id: contentfulId };
 }

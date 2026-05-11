@@ -24,8 +24,10 @@ const ctx: any = {
   generated_sections: [],
 };
 
+const noop = () => {};
+
 it('returns section_images with arrays for each group', async () => {
-  const result = await runImageSelection(ctx);
+  const result = await runImageSelection(ctx, noop);
   expect(result.section_images).toBeDefined();
   const images = result.section_images as any;
   expect(Array.isArray(images.features)).toBe(true);
@@ -34,7 +36,7 @@ it('returns section_images with arrays for each group', async () => {
 });
 
 it('does not reuse the same image across slots', async () => {
-  const result = await runImageSelection(ctx);
+  const result = await runImageSelection(ctx, noop);
   const images = result.section_images as any;
   const allIds = [...images.features, ...images.change_mgmt, ...images.ops_efficiency];
   const uniqueIds = new Set(allIds);

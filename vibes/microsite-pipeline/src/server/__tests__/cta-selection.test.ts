@@ -37,6 +37,8 @@ const MOCK_CTA_RECORDS = [
   { fields: { Name: 'Contact Sales', URL: 'https://www.samsara.com/contact' } },
 ];
 
+const noop = () => {};
+
 beforeEach(() => jest.clearAllMocks());
 
 it('returns cta_text and cta_url when Claude returns plain JSON', async () => {
@@ -44,7 +46,7 @@ it('returns cta_text and cta_url when Claude returns plain JSON', async () => {
   mockMessagesCreate.mockResolvedValueOnce({
     content: [{ text: '{"cta_text": "Get a Demo", "cta_url": "https://www.samsara.com/demo"}' }],
   });
-  const result = await runCtaSelection(BASE_CTX);
+  const result = await runCtaSelection(BASE_CTX, noop);
   expect(result.cta_text).toBe('Get a Demo');
   expect(result.cta_url).toBe('https://www.samsara.com/demo');
 });
@@ -54,7 +56,7 @@ it('parses Claude response wrapped in markdown fences', async () => {
   mockMessagesCreate.mockResolvedValueOnce({
     content: [{ text: '```json\n{"cta_text": "Explore Solutions", "cta_url": "https://www.samsara.com/solutions"}\n```' }],
   });
-  const result = await runCtaSelection(BASE_CTX);
+  const result = await runCtaSelection(BASE_CTX, noop);
   expect(result.cta_text).toBe('Explore Solutions');
   expect(result.cta_url).toBe('https://www.samsara.com/solutions');
 });
@@ -64,7 +66,7 @@ it('throws when Claude response contains no JSON object', async () => {
   mockMessagesCreate.mockResolvedValueOnce({
     content: [{ text: 'I cannot determine the best CTA for this account.' }],
   });
-  await expect(runCtaSelection(BASE_CTX)).rejects.toThrow('failed to parse CTA response');
+  await expect(runCtaSelection(BASE_CTX, noop)).rejects.toThrow('failed to parse CTA response');
 });
 
 it('filters out records with blank Name and passes only valid CTAs to Claude', async () => {
@@ -75,7 +77,7 @@ it('filters out records with blank Name and passes only valid CTAs to Claude', a
   mockMessagesCreate.mockResolvedValueOnce({
     content: [{ text: '{"cta_text": "Explore Solutions", "cta_url": "https://www.samsara.com/solutions"}' }],
   });
-  await runCtaSelection(BASE_CTX);
+  await runCtaSelection(BASE_CTX, noop);
   const promptContent = mockMessagesCreate.mock.calls[0][0].messages[0].content as string;
   // Blank-Name record is filtered; only the valid CTA appears in the prompt
   const ctaLines = promptContent.split('\n').filter((l: string) => l.includes(' | '));
@@ -88,7 +90,7 @@ it('throws when all CTA records have blank fields', async () => {
     { fields: { Name: '', URL: '' } },
     { fields: { Name: '   ', URL: 'https://www.samsara.com/contact' } },
   ]);
-  await expect(runCtaSelection(BASE_CTX)).rejects.toThrow(
+  await expect(runCtaSelection(BASE_CTX, noop)).rejects.toThrow(
     'no valid CTAs found after filtering blank fields'
   );
 });

@@ -20,9 +20,11 @@ const BASE_CTX: JobContext = {
 
 beforeEach(() => jest.clearAllMocks());
 
+const noop = () => {};
+
 it('passes cta_text and cta_url to assemblePayload in sessionLike', async () => {
   const { assemblePayload } = require('../../lib/build/payload-assembler');
-  await runBuildTrigger(BASE_CTX);
+  await runBuildTrigger(BASE_CTX, noop);
   expect(assemblePayload).toHaveBeenCalledWith(
     expect.objectContaining({ cta_text: 'Get a Demo', cta_url: 'https://www.samsara.com/demo' })
   );

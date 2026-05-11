@@ -3,7 +3,8 @@ import type { StepLogger } from '../log-store';
 import { assemblePayload } from '../../../lib/build/payload-assembler';
 import { runBuildWithPolling } from '../../../lib/build/build-api-client';
 
-export async function runBuildTrigger(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
+export async function runBuildTrigger(ctx: JobContext, log: StepLogger): Promise<Partial<JobContext>> {
+  log('info', 'Assembling build payload');
   const sessionLike = {
     account_name: ctx.account_name,
     generated_sections: ctx.generated_sections,
@@ -20,6 +21,7 @@ export async function runBuildTrigger(ctx: JobContext, _log: StepLogger): Promis
   };
 
   const payload = assemblePayload(sessionLike);
+  log('info', `Payload assembled — ${Object.keys(payload).length} fields`);
   const token = process.env.SAMSARA_BUILD_API_TOKEN!;
 
   const result = await runBuildWithPolling({
@@ -29,6 +31,7 @@ export async function runBuildTrigger(ctx: JobContext, _log: StepLogger): Promis
     token,
     updateSession: async () => {},
     existingBuildJobId: undefined,
+    log,
   });
 
   return { staging_url: result.staging_url };

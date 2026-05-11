@@ -9,8 +9,9 @@ const SECTION_GROUPS = [
   { group: 'ops_efficiency' }, { group: 'ops_efficiency' }, { group: 'ops_efficiency' }, { group: 'ops_efficiency' },
 ] as const;
 
-export async function runImageSelection(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
-  const imageBank = await getImageBank();
+export async function runImageSelection(ctx: JobContext, log: StepLogger): Promise<Partial<JobContext>> {
+  const imageBank = await getImageBank(log);
+  log('info', `Image bank loaded — ${imageBank.length} images available`);
   const report = ctx.company_report as Record<string, unknown>;
   const anthropic = new Anthropic();
 
@@ -20,14 +21,16 @@ export async function runImageSelection(ctx: JobContext, _log: StepLogger): Prom
     ops_efficiency: [],
   };
   const usedIds = new Set<string>();
+  const total = SECTION_GROUPS.length;
 
-  for (const slot of SECTION_GROUPS) {
+  for (const [i, slot] of SECTION_GROUPS.entries()) {
+    log('info', `Selecting image for slot ${i + 1}/${total}`);
     const available = imageBank.filter((img) => !usedIds.has(img.contentful_id));
     if (available.length === 0) break;
 
     const listText = available
       .slice(0, 20)
-      .map((img, i) => `[${i + 1}] ${img.description?.slice(0, 80) ?? ''}`)
+      .map((img, idx) => `[${idx + 1}] ${img.description?.slice(0, 80) ?? ''}`)
       .join('\n');
 
     const response = await anthropic.messages.create({
@@ -41,6 +44,7 @@ export async function runImageSelection(ctx: JobContext, _log: StepLogger): Prom
 
     const idx = parseInt((response.content[0] as { type: string; text: string }).text.trim(), 10) - 1;
     const chosen = available[Math.max(0, Math.min(idx, available.length - 1))];
+    log('info', `Slot ${i + 1} — selected contentful id: ${chosen.contentful_id}`);
     section_images[slot.group].push(chosen.contentful_id);
     usedIds.add(chosen.contentful_id);
   }

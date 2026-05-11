@@ -18,20 +18,23 @@ const DIMS = {
 // 4 levels up from src/server/pipeline/steps/ → vibe root, then into assets/
 const WORDMARK_PATH = path.resolve(__dirname, '../../../../assets/samsara-wordmark.svg');
 
-export async function runLogoCompositing(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
+export async function runLogoCompositing(ctx: JobContext, log: StepLogger): Promise<Partial<JobContext>> {
+  log('info', 'Reading Samsara wordmark and company logo');
   const [samsaraSvg, companyLogo] = await Promise.all([
     fs.readFile(WORDMARK_PATH),
     fs.readFile(ctx.logo_path),
   ]);
+  log('info', `Company logo loaded — ${(companyLogo.length / 1024).toFixed(0)} KB`);
 
-  const composited = await compositeLogos(samsaraSvg, companyLogo, DIMS);
+  const composited = await compositeLogos(samsaraSvg, companyLogo, DIMS, log);
 
   const fileName = `${ctx.account_name.toLowerCase().replace(/\s+/g, '-')}-logo.png`;
+  log('info', `Uploading composited logo as "${fileName}"`);
 
   const logo_asset_id = await uploadToContentful(composited, fileName, {
     spaceId: process.env.CONTENTFUL_SPACE_ID!,
     managementToken: process.env.CONTENTFUL_MANAGEMENT_TOKEN!,
-  });
+  }, log);
 
   return { logo_asset_id };
 }

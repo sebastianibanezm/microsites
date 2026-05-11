@@ -34,12 +34,14 @@ beforeEach(() => {
   (compositeLogos as jest.Mock).mockResolvedValue(Buffer.from('composited-png'));
 });
 
+const noop = () => {};
+
 it('reads logo from file path and returns logo_asset_id', async () => {
   process.env.CONTENTFUL_MANAGEMENT_TOKEN = 'tok';
   process.env.CONTENTFUL_SPACE_ID = 'space-id';
   process.env.CONTENTFUL_ENVIRONMENT = 'staging';
 
-  const result = await runLogoCompositing(ctx);
+  const result = await runLogoCompositing(ctx, noop);
   expect(result.logo_asset_id).toBe('asset-123');
 });
 
@@ -49,10 +51,11 @@ it('formats fileName from account_name', async () => {
   process.env.CONTENTFUL_MANAGEMENT_TOKEN = 'tok';
   process.env.CONTENTFUL_SPACE_ID = 'space-id';
 
-  await runLogoCompositing(ctx);
+  await runLogoCompositing(ctx, noop);
   expect(uploadToContentful).toHaveBeenCalledWith(
     expect.anything(),
     expect.stringContaining('acme-corp'),
+    expect.anything(),
     expect.anything()
   );
 });

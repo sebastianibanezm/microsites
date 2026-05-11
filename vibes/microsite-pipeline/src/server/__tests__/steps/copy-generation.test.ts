@@ -41,13 +41,15 @@ const ctx: any = {
   customer_quote_contentful_id: 'cq-1',
 };
 
+const noop = () => {};
+
 it('generates one section per SECTION_MANIFEST entry', async () => {
-  const result = await runCopyGeneration(ctx);
+  const result = await runCopyGeneration(ctx, noop);
   expect(result.generated_sections).toHaveLength(9);
 });
 
 it('throws if a section template is missing', async () => {
   const { getSectionTemplates } = require('@samsara-microsite/shared');
   getSectionTemplates.mockResolvedValueOnce([]);
-  await expect(runCopyGeneration(ctx)).rejects.toThrow();
+  await expect(runCopyGeneration(ctx, noop)).rejects.toThrow();
 });

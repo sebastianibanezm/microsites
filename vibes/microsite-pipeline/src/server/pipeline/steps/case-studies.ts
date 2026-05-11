@@ -3,13 +3,15 @@ import type { JobContext } from '../runner';
 import type { StepLogger } from '../log-store';
 import { getCaseStudies } from '@samsara-microsite/shared';
 
-export async function runCaseStudies(ctx: JobContext, _log: StepLogger): Promise<Partial<JobContext>> {
+export async function runCaseStudies(ctx: JobContext, log: StepLogger): Promise<Partial<JobContext>> {
   const report = ctx.company_report as any;
-  const all = await getCaseStudies();
+  log('info', 'Fetching case studies from Airtable');
+  const all = await getCaseStudies(log);
   const valid = all.filter(
     (cs: any) => cs.contentful_id_image && cs.contentful_id_logo && cs.contentful_id_logo_hover
   );
   if (valid.length === 0) throw new Error('No valid case studies in Airtable');
+  log('info', `${valid.length} valid case studies — selecting 3 best`);
 
   const anthropic = new Anthropic();
   const listText = valid
@@ -35,5 +37,6 @@ export async function runCaseStudies(ctx: JobContext, _log: StepLogger): Promise
     }
   }
   const case_studies = picks.map((i: number) => valid[i]);
+  log('info', '3 case studies selected');
   return { case_studies };
 }
