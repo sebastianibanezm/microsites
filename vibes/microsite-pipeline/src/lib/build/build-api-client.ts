@@ -108,7 +108,7 @@ export async function runBuildWithPolling(opts: {
     }
 
     if (result.status === 'failed') {
-      log?.('error', `Build failed: ${result.error}`);
+      log?.('error', `Build failed: ${result.error ?? 'unknown error'}`);
       throw new Error(`Build ${buildJobId} failed: ${result.error ?? 'unknown error'}`);
     }
   }
