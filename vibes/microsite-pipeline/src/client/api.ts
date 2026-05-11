@@ -48,6 +48,6 @@ export async function getStatus(jobId: string): Promise<JobStatus> {
 
 export async function getLogs(jobId: string): Promise<LogEntry[]> {
   const res = await fetch(`/api/logs/${jobId}`, { headers: headers() });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }

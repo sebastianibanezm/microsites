@@ -86,7 +86,8 @@ export async function runPipeline(ctx: JobContext): Promise<void> {
     const msg = err instanceof Error ? err.message : String(err);
     let job: Awaited<ReturnType<typeof getJob>> = null;
     try { job = await getJob(ctx.job_id); } catch { /* ignore */ }
-    const stepName = job?.current_step ?? 'unknown';
+    const stepName = job?.current_step ?? 'pipeline';
+    appendLog(ctx.job_id, { step: stepName, timestamp: new Date().toISOString(), message: `Fatal: ${msg}`, level: 'error' });
     await updateJob(ctx.job_id, { status: 'failed', error: `${stepName}: ${msg}` });
     await fireCallback(ctx, msg);
   } finally {

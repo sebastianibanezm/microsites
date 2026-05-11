@@ -63,12 +63,14 @@ export default function LogPanel({ jobId, onClose }: Props) {
         getLogs(jobId!).catch(() => null),
       ]);
       if (!active) return;
-      if (s === null && l === null) {
+      if (s === null || l === null) {
         errorCount++;
         if (errorCount >= MAX_POLL_ERRORS) { setPollError(true); clearInterval(interval); }
-        return;
+        // Continue with whichever response succeeded
+        if (s === null && l === null) return;
+      } else {
+        errorCount = 0;
       }
-      errorCount = 0;
       if (s) setStatus(s);
       // Preserve stale logs on partial failure — empty array means no new entries
       if (l && l.length) setLogs(l);
