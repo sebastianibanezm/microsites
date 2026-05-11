@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 export interface CompositingDimensions {
   canvasWidth: number;
@@ -21,10 +22,13 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 export async function compositeLogos(
   samsaraSvg: Buffer,
   companyLogo: Buffer,
-  dims: CompositingDimensions
+  dims: CompositingDimensions,
+  log?: StepLogger
 ): Promise<Buffer> {
   if (!samsaraSvg.length) throw new Error('samsaraSvg buffer is empty');
   if (!companyLogo.length) throw new Error('companyLogo buffer is empty');
+
+  log?.('info', 'Compositing Samsara + company logo');
 
   const bg = hexToRgb(dims.background);
   const canvas = sharp({
@@ -69,5 +73,7 @@ export async function compositeLogos(
     composites.push({ input: separatorBuffer, left: sep.x, top: sepTop });
   }
 
-  return canvas.composite(composites).png().toBuffer();
+  const result = await canvas.composite(composites).png().toBuffer();
+  log?.('info', `Composite PNG ready (${result.length} bytes)`);
+  return result;
 }

@@ -1,5 +1,6 @@
 import * as https from 'https';
 import { BuildPayload } from './payload-assembler';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 // Exported mutable so tests can set to 0 to skip real delays
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,27 +82,33 @@ export async function runBuildWithPolling(opts: {
   token: string;
   updateSession: (fields: Record<string, unknown>) => Promise<void>;
   existingBuildJobId?: string;
+  log?: StepLogger;
 }): Promise<{ staging_url: string; build_job_id: string }> {
-  const { payload, token, updateSession, existingBuildJobId } = opts;
+  const { payload, token, updateSession, existingBuildJobId, log } = opts;
 
   let buildJobId: string;
   if (existingBuildJobId) {
     buildJobId = existingBuildJobId;
   } else {
+    log?.('info', 'Submitting build payload to Growth API');
     buildJobId = await submitBuild(payload, token);
+    log?.('info', `Build job created — id: ${buildJobId}`);
     await updateSession({ build_job_id: buildJobId });
   }
 
   for (let attempt = 1; attempt <= MAX_POLLS; attempt++) {
     await sleep(POLL_INTERVAL_MS);
+    log?.('info', `Polling build status (attempt ${attempt})`);
     const result = await pollBuild(buildJobId, token);
 
     if (result.status === 'complete') {
       if (!result.staging_url) throw new Error(`Build ${buildJobId} complete but no staging_url`);
+      log?.('info', `Build complete — staging URL: ${result.staging_url}`);
       return { staging_url: result.staging_url, build_job_id: buildJobId };
     }
 
     if (result.status === 'failed') {
+      log?.('error', `Build failed: ${result.error}`);
       throw new Error(`Build ${buildJobId} failed: ${result.error ?? 'unknown error'}`);
     }
   }

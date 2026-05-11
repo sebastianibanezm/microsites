@@ -1,5 +1,6 @@
 import * as https from 'https';
 import type { SamsaraGPTResponse } from '@samsara-microsite/shared';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 export type SamsaraGPTResult = SamsaraGPTResponse | { samsaragpt_available: false; account_data?: never };
 
@@ -23,14 +24,18 @@ export async function querySamsaraGPT(
   accountName: string,
   query: string,
   apiToken: string,
-  apiUrl: string
+  apiUrl: string,
+  log?: StepLogger
 ): Promise<SamsaraGPTResult> {
   if (process.env.SAMSARAGPT_STUB === 'true') {
+    log?.('warn', 'SamsaraGPT stub mode — using fixture response');
     return STUB_RESPONSE;
   }
 
   const requestBody = JSON.stringify({ account_name: accountName, query });
   const parsedUrl = new URL(apiUrl);
+
+  log?.('info', `Querying SamsaraGPT for "${accountName}"`);
 
   try {
     const data = await httpsPost(parsedUrl.hostname, '/api/samsaragpt/query', {
@@ -38,9 +43,11 @@ export async function querySamsaraGPT(
       'Authorization': `Bearer ${apiToken}`,
       'Content-Length': Buffer.byteLength(requestBody).toString(),
     }, requestBody);
+    log?.('info', 'SamsaraGPT responded successfully');
     return JSON.parse(data) as SamsaraGPTResponse;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    log?.('warn', `SamsaraGPT unavailable: ${message}`);
     console.warn(`SamsaraGPT unavailable: ${message}`);
     return { samsaragpt_available: false };
   }

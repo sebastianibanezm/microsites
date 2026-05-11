@@ -1,4 +1,5 @@
 import * as https from 'https';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 export interface ContentfulCredentials {
   spaceId: string;
@@ -37,8 +38,11 @@ function sleep(ms: number): Promise<void> {
 export async function uploadToContentful(
   pngBuffer: Buffer,
   fileName: string,
-  creds: ContentfulCredentials
+  creds: ContentfulCredentials,
+  log?: StepLogger
 ): Promise<string> {
+  log?.('info', `Uploading "${fileName}" to Contentful (${pngBuffer.length} bytes)`);
+
   // Step 1: Upload binary to Contentful upload endpoint
   const uploadRes = await httpsRequest(
     {
@@ -102,6 +106,8 @@ export async function uploadToContentful(
   const assetId = assetData.sys.id;
   const assetVersion = assetData.sys.version;
 
+  log?.('info', `Asset created — id: ${assetId}`);
+
   // Step 3: Trigger file processing
   const processRes = await httpsRequest(
     {
@@ -120,6 +126,8 @@ export async function uploadToContentful(
   }
 
   // Step 4: Poll until processed
+  log?.('info', 'Processing asset…');
+
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     await sleep(POLL_INTERVAL_MS);
 
@@ -136,6 +144,7 @@ export async function uploadToContentful(
 
     const pollData = pollRes.data as { sys: { id: string; status: string } };
     if (pollData?.sys?.status === 'processed') {
+      log?.('info', `Asset processed — id: ${assetId}`);
       return assetId;
     }
   }

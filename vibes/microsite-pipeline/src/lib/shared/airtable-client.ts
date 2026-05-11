@@ -11,6 +11,7 @@ import {
   SectionTemplate,
 } from './types';
 import { getSecret } from './secrets';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 let _client: Base | null = null;
 
@@ -44,12 +45,13 @@ function fetchAll(
   });
 }
 
-export async function getImageBank(): Promise<ImageBankRecord[]> {
+export async function getImageBank(log?: StepLogger): Promise<ImageBankRecord[]> {
+  log?.('info', 'Fetching image_bank from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'image_bank', {
     sort: [{ field: 'specificity', direction: 'desc' }],
   });
-  return records
+  const results = records
     .filter((r) => !!r.fields['contentful_id'])
     .map((r) => ({
       airtable_record_id: r.id,
@@ -60,12 +62,15 @@ export async function getImageBank(): Promise<ImageBankRecord[]> {
       batch: String(r.fields['batch'] ?? '') || undefined,
       specificity: r.fields['specificity'] != null ? Number(r.fields['specificity']) : undefined,
     }));
+  log?.('info', `image_bank loaded — ${results.length} records`);
+  return results;
 }
 
-export async function getQuotes(): Promise<CustomerQuote[]> {
+export async function getQuotes(log?: StepLogger): Promise<CustomerQuote[]> {
+  log?.('info', 'Fetching quotes from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'quotes');
-  return records
+  const results = records
     .filter((r) => !!r.fields['contentful_id'])
     .map((r) => ({
       airtable_record_id: r.id,
@@ -76,12 +81,15 @@ export async function getQuotes(): Promise<CustomerQuote[]> {
       country: String(r.fields['country'] ?? ''),
       contentful_id: String(r.fields['contentful_id']),
     }));
+  log?.('info', `quotes loaded — ${results.length} records`);
+  return results;
 }
 
-export async function getCaseStudies(): Promise<CaseStudy[]> {
+export async function getCaseStudies(log?: StepLogger): Promise<CaseStudy[]> {
+  log?.('info', 'Fetching case_studies from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'case_studies');
-  return records
+  const results = records
     .filter(
       (r) =>
         !!r.fields['contentful_id_image'] &&
@@ -98,17 +106,25 @@ export async function getCaseStudies(): Promise<CaseStudy[]> {
       contentful_id_logo: String(r.fields['contentful_id_logo']),
       contentful_id_logo_hover: String(r.fields['contentful_id_logo_hover']),
     }));
+  log?.('info', `case_studies loaded — ${results.length} records`);
+  return results;
 }
 
 export async function getHeroImage(
   industry: string,
-  language: string
+  language: string,
+  log?: StepLogger
 ): Promise<HeroImage | null> {
+  log?.('info', 'Fetching hero_images from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'hero_images', {
     filterByFormula: `AND({industry}="${industry}", {language}="${language}")`,
   });
-  if (records.length === 0) return null;
+  if (records.length === 0) {
+    log?.('info', 'hero_images loaded — 0 records');
+    return null;
+  }
+  log?.('info', `hero_images loaded — ${records.length} records`);
   const r = records[0];
   return {
     industry: String(r.fields['industry'] ?? ''),
@@ -117,22 +133,26 @@ export async function getHeroImage(
   };
 }
 
-export async function getExecutiveQuotes(): Promise<ExecutiveQuote[]> {
+export async function getExecutiveQuotes(log?: StepLogger): Promise<ExecutiveQuote[]> {
+  log?.('info', 'Fetching executive_quotes from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'executive_quotes');
-  return records.map((r) => ({
+  const results = records.map((r) => ({
     name: String(r.fields['name'] ?? ''),
     theme: String(r.fields['theme'] ?? ''),
     quote_text: String(r.fields['quote_text'] ?? ''),
   }));
+  log?.('info', `executive_quotes loaded — ${results.length} records`);
+  return results;
 }
 
-export async function getSectionTemplates(): Promise<SectionTemplate[]> {
+export async function getSectionTemplates(log?: StepLogger): Promise<SectionTemplate[]> {
+  log?.('info', 'Fetching section_templates from Airtable');
   const base = await getClient();
   const records = await fetchAll(base, 'section_templates', {
     sort: [{ field: 'order', direction: 'asc' }],
   });
-  return records.map((r) => ({
+  const results = records.map((r) => ({
     airtable_record_id: r.id,
     section_name: String(r.fields['section_name'] ?? ''),
     copy_instructions: String(r.fields['copy_instructions'] ?? ''),
@@ -141,6 +161,8 @@ export async function getSectionTemplates(): Promise<SectionTemplate[]> {
     modular_row_id_staging: String(r.fields['modular_row_id_staging'] ?? ''),
     modular_row_id_production: String(r.fields['modular_row_id_production'] ?? ''),
   }));
+  log?.('info', `section_templates loaded — ${results.length} records`);
+  return results;
 }
 
 export async function createRequest(

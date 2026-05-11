@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AccountPlanSummary, SamsaraGPTResponse, CompanyReport } from '@samsara-microsite/shared';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
 const client = new Anthropic();
 
@@ -17,7 +18,8 @@ export async function synthesizeReport(
   accountPlan: AccountPlanSummary,
   samsaragpt: SamsaraGPTResponse | null,
   webResearchSummary: string,
-  samsaragptAvailable: boolean
+  samsaragptAvailable: boolean,
+  log?: StepLogger
 ): Promise<CompanyReport> {
   const language = inferLanguage(accountPlan.region);
 
@@ -51,12 +53,17 @@ Return a JSON object with exactly this shape:
   "samsaragpt_available": ${samsaragptAvailable}
 }`;
 
+  log?.('info', `Synthesizing company report — SamsaraGPT: ${samsaragptAvailable ? 'available' : 'unavailable'}`);
+  log?.('info', 'Calling Claude for report synthesis');
+
   const response = await client.messages.create({
     model: 'claude-sonnet-4-5',
     max_tokens: 2048,
     system: SYSTEM_PROMPT,
     messages: [{ role: 'user', content: userPrompt }],
   });
+
+  log?.('info', 'Report synthesis complete');
 
   const text = response.content[0].type === 'text' ? response.content[0].text : '';
   return JSON.parse(text) as CompanyReport;

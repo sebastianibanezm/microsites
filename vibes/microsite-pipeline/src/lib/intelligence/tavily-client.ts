@@ -1,9 +1,12 @@
 import * as https from 'https';
 import type { TavilySearchResult } from '@samsara-microsite/shared';
+import type { StepLogger } from '../../server/pipeline/log-store';
 
-export async function searchTavily(companyName: string, apiKey: string): Promise<TavilySearchResult[]> {
+export async function searchTavily(companyName: string, apiKey: string, log?: StepLogger): Promise<TavilySearchResult[]> {
   const query = `${companyName} industry news fleet management`;
   const requestBody = JSON.stringify({ query, max_results: 5, search_depth: 'advanced' });
+
+  log?.('info', `Tavily search: "${query}"`);
 
   const data = await httpsPost('api.tavily.com', '/search', {
     'Content-Type': 'application/json',
@@ -12,6 +15,7 @@ export async function searchTavily(companyName: string, apiKey: string): Promise
   }, requestBody);
 
   const parsed = JSON.parse(data) as { results: TavilySearchResult[] };
+  log?.('info', `Tavily returned ${parsed.results.length} result${parsed.results.length === 1 ? '' : 's'}`);
   return parsed.results;
 }
 
