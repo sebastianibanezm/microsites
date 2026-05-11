@@ -42,25 +42,36 @@ function formatDownload(logs: LogEntry[]): string {
   }).join('\n');
 }
 
+const MAX_POLL_ERRORS = 5;
+
 export default function LogPanel({ jobId, onClose }: Props) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [status, setStatus] = useState<JobStatus | null>(null);
+  const [pollError, setPollError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
 
   useEffect(() => {
     if (!jobId) return;
-    setLogs([]); setStatus(null); userScrolledUp.current = false;
+    setLogs([]); setStatus(null); setPollError(false); userScrolledUp.current = false;
 
     let active = true;
+    let errorCount = 0;
     async function poll() {
       const [s, l] = await Promise.all([
         getStatus(jobId!).catch(() => null),
-        getLogs(jobId!).catch(() => [] as LogEntry[]),
+        getLogs(jobId!).catch(() => null),
       ]);
       if (!active) return;
+      if (s === null && l === null) {
+        errorCount++;
+        if (errorCount >= MAX_POLL_ERRORS) { setPollError(true); clearInterval(interval); }
+        return;
+      }
+      errorCount = 0;
       if (s) setStatus(s);
-      if (l.length) setLogs(l);
+      // Preserve stale logs on partial failure — empty array means no new entries
+      if (l && l.length) setLogs(l);
       if (s && (s.status === 'completed' || s.status === 'failed')) clearInterval(interval);
     }
 
@@ -128,7 +139,10 @@ export default function LogPanel({ jobId, onClose }: Props) {
             </div>
           );
         })}
-        {grouped.length === 0 && (
+        {pollError && (
+          <div style={{ color: '#f43f5e', fontSize: 11, fontFamily: 'monospace' }}>Unable to reach server — polling stopped.</div>
+        )}
+        {!pollError && grouped.length === 0 && (
           <div style={{ color: '#2e2e52', fontSize: 11, fontFamily: 'monospace' }}>Waiting for logs…</div>
         )}
       </div>
