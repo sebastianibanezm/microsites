@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import NewRequestForm from './components/NewRequestForm';
 import JobsList from './components/JobsList';
 import JobDrawer from './components/JobDrawer';
@@ -20,6 +20,8 @@ export default function App() {
   const [accountNames, setAccountNames] = useState<Record<string, string>>(loadAccountNames);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [logPanelOpen, setLogPanelOpen] = useState(false);
+
+  useEffect(() => { setLogPanelOpen(false); }, [selectedJobId]);
 
   function handleDrawerClose() {
     setSelectedJobId(null);
