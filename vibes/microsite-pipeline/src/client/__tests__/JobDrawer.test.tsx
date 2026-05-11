@@ -64,3 +64,11 @@ it('calls onClose when ✕ is clicked', async () => {
   fireEvent.click(screen.getByText('✕'));
   expect(onClose).toHaveBeenCalled();
 });
+
+it('calls onToggleLogs when "Logs →" button is clicked', async () => {
+  const onToggleLogs = jest.fn();
+  render(<JobDrawer jobId="j1" onClose={jest.fn()} onToggleLogs={onToggleLogs} logsOpen={false} />);
+  await waitFor(() => screen.getByText(/logs/i));
+  fireEvent.click(screen.getByText(/logs/i));
+  expect(onToggleLogs).toHaveBeenCalled();
+});

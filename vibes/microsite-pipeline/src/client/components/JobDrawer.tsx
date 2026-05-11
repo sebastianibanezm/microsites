@@ -4,6 +4,8 @@ import { getStatus, getLogs, JobStatus, LogEntry } from '../api';
 interface Props {
   jobId: string | null;
   onClose: () => void;
+  onToggleLogs?: () => void;
+  logsOpen?: boolean;
 }
 
 const STEPS = [
@@ -28,7 +30,7 @@ function deriveState(key: string, logs: LogEntry[], currentStep: string | null):
   return 'pending';
 }
 
-export default function JobDrawer({ jobId, onClose }: Props) {
+export default function JobDrawer({ jobId, onClose, onToggleLogs, logsOpen }: Props) {
   const [status, setStatus] = useState<JobStatus | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -67,6 +69,23 @@ export default function JobDrawer({ jobId, onClose }: Props) {
           <div style={{ fontSize: 14, fontWeight: 700, color: '#ffffff' }}>{jobId}</div>
           <div style={{ fontSize: 11, color: '#4a4a6a', marginTop: 3 }}>{status?.status ?? 'loading…'}</div>
         </div>
+        {onToggleLogs && (
+          <button
+            onClick={onToggleLogs}
+            style={{
+              background: logsOpen ? '#2a1a4e' : '#1a0a2e',
+              border: `1px solid ${logsOpen ? '#7c3aed' : '#3a1a5e'}`,
+              color: '#a78bfa',
+              fontSize: 11,
+              fontWeight: 600,
+              padding: '3px 10px',
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
+            Logs {logsOpen ? '←' : '→'}
+          </button>
+        )}
         <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#4a4a6a', fontSize: 18, cursor: 'pointer' }}>✕</button>
       </div>
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import NewRequestForm from './components/NewRequestForm';
 import JobsList from './components/JobsList';
 import JobDrawer from './components/JobDrawer';
+import LogPanel from './components/LogPanel';
 
 const LS_KEY = 'msp_job_ids';
 const LS_NAMES_KEY = 'msp_account_names';
@@ -18,6 +19,12 @@ export default function App() {
   const [jobIds, setJobIds] = useState<string[]>(loadJobIds);
   const [accountNames, setAccountNames] = useState<Record<string, string>>(loadAccountNames);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [logPanelOpen, setLogPanelOpen] = useState(false);
+
+  function handleDrawerClose() {
+    setSelectedJobId(null);
+    setLogPanelOpen(false);
+  }
 
   function handleJobCreated(jobId: string, accountName: string) {
     setJobIds(prev => {
@@ -41,7 +48,7 @@ export default function App() {
         <span style={{ fontSize: 12, color: '#4a4a6a' }}>/ Dashboard</span>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 28, marginRight: selectedJobId ? 420 : 0, transition: 'margin-right 0.3s ease' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 28, marginRight: selectedJobId ? (logPanelOpen ? 800 : 420) : 0, transition: 'margin-right 0.3s ease' }}>
         <div>
           <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: '#4a4a6a', marginBottom: 12 }}>New Request</div>
           <NewRequestForm onJobCreated={handleJobCreated} />
@@ -59,7 +66,15 @@ export default function App() {
         )}
       </div>
 
-      <JobDrawer jobId={selectedJobId} onClose={() => setSelectedJobId(null)} />
+      <JobDrawer
+        jobId={selectedJobId}
+        onClose={handleDrawerClose}
+        onToggleLogs={() => setLogPanelOpen(p => !p)}
+        logsOpen={logPanelOpen}
+      />
+      {selectedJobId && logPanelOpen && (
+        <LogPanel jobId={selectedJobId} onClose={() => setLogPanelOpen(false)} />
+      )}
     </div>
   );
 }
